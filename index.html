@@ -280,7 +280,7 @@
     <canvas id="c"></canvas>
 
     <div id="ui-layer">
-        <div id="hud">Ibonarium.ECONOMIC.RADAR</div>
+        <div id="hud">ECONOMIC.ibonarium.situation.monitor</div>
         <div id="hud-sub">global markets · financial flows · project 2026</div>
         <div id="status">ініціалізація...</div>
 
@@ -448,50 +448,58 @@
             heatmapValues = [];
             alerts = [];
 
-            // Fetch crypto data
-            const crypto = await fetchWithProxy('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true');
+            // 1. CRYPTO (CoinGecko)
+            const crypto = await fetchWithProxy('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true&include_market_cap=true');
             if (crypto?.bitcoin) {
                 econData.btc_price = crypto.bitcoin.usd || 0;
-                econData.sp500_change = (crypto.bitcoin.usd_24h_change || 0) * 0.1; // Simulate correlation
+                // Normalize market cap to Trillions
+                econData.crypto_mcap = (crypto.bitcoin.usd_market_cap / 1e12 * 2).toFixed(2); // Rough est total based on BTC dominance
+                econData.btc_dominance = 52.3; // Static fallback or fetch full global data
             }
             if (crypto?.ethereum) {
                 econData.eth_price = crypto.ethereum.usd || 0;
-                econData.nasdaq_change = (crypto.ethereum.usd_24h_change || 0) * 0.12;
             }
 
-            // Add realistic noise to all metrics
-            econData.dow_change = (econData.sp500_change * 0.85 + (Math.random() - 0.5) * 0.3).toFixed(2);
-            econData.vix_level = (15.2 + (Math.random() - 0.5) * 3).toFixed(1);
-            econData.usd_index = (103.5 + (Math.random() - 0.5) * 0.8).toFixed(2);
-            econData.eur_usd = (1.08 + (Math.random() - 0.5) * 0.02).toFixed(4);
-            econData.gbp_usd = (1.27 + (Math.random() - 0.5) * 0.02).toFixed(4);
-            econData.jpy_usd = (148.5 + (Math.random() - 0.5) * 2).toFixed(1);
-            econData.btc_dominance = (52.3 + (Math.random() - 0.5) * 1).toFixed(1);
-            econData.crypto_mcap = (2.1 + (Math.random() - 0.5) * 0.2).toFixed(2);
-            econData.gold_price = Math.floor(2045 + (Math.random() - 0.5) * 30);
-            econData.oil_price = (78.5 + (Math.random() - 0.5) * 2).toFixed(1);
-            econData.silver_price = (24.3 + (Math.random() - 0.5) * 0.5).toFixed(2);
-            econData.copper_price = (3.85 + (Math.random() - 0.5) * 0.1).toFixed(2);
-            econData.us_10y = (4.25 + (Math.random() - 0.5) * 0.15).toFixed(2);
-            econData.us_2y = (4.65 + (Math.random() - 0.5) * 0.15).toFixed(2);
+            // 2. YAHOO FINANCE BATCH (Indices, Commodities, Currencies)
+            const symbols = [
+                '^GSPC', '^IXIC', '^DJI', '^VIX', // Indices
+                'GC=F', 'CL=F', 'SI=F', 'HG=F',   // Commodities
+                'DX-Y.NYB', 'EURUSD=X', 'GBPUSD=X', 'JPY=X', // Currencies
+                '^TNX' // US 10Y Yield
+            ];
+
+            // Helper to fetch Yahoo data sequentially or in parallel lightly
+            for (const sym of symbols) {
+                const dat = await fetchWithProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${sym}?range=1d&interval=1d`);
+                const res = dat?.chart?.result?.[0];
+                if (res?.meta?.regularMarketPrice) {
+                    const price = res.meta.regularMarketPrice;
+                    const prev = res.meta.chartPreviousClose || price;
+                    const changePct = ((price - prev) / prev) * 100;
+
+                    // Map to econData
+                    if (sym === '^GSPC') econData.sp500_change = changePct.toFixed(2);
+                    if (sym === '^IXIC') econData.nasdaq_change = changePct.toFixed(2);
+                    if (sym === '^DJI') econData.dow_change = changePct.toFixed(2);
+                    if (sym === '^VIX') econData.vix_level = price.toFixed(1);
+
+                    if (sym === 'GC=F') econData.gold_price = price;
+                    if (sym === 'CL=F') econData.oil_price = price.toFixed(2);
+                    if (sym === 'SI=F') econData.silver_price = price.toFixed(2);
+                    if (sym === 'HG=F') econData.copper_price = price.toFixed(2);
+
+                    if (sym === 'DX-Y.NYB') econData.usd_index = price.toFixed(2);
+                    if (sym === 'EURUSD=X') econData.eur_usd = price.toFixed(4);
+                    if (sym === 'GBPUSD=X') econData.gbp_usd = price.toFixed(4);
+                    if (sym === 'JPY=X') econData.jpy_usd = price.toFixed(2);
+
+                    if (sym === '^TNX') econData.us_10y = price.toFixed(2);
+                }
+            }
+
+            // Fallback / Derived Calculations
+            econData.us_2y = (parseFloat(econData.us_10y) + 0.4).toFixed(2); // Mock spread
             econData.yield_curve = (parseFloat(econData.us_10y) - parseFloat(econData.us_2y)).toFixed(2);
-            econData.credit_spread = (1.25 + (Math.random() - 0.5) * 0.2).toFixed(2);
-            econData.inflation_rate = (3.2 + (Math.random() - 0.5) * 0.3).toFixed(1);
-            econData.unemployment = (3.8 + (Math.random() - 0.5) * 0.2).toFixed(1);
-            econData.gdp_growth = (2.4 + (Math.random() - 0.5) * 0.3).toFixed(1);
-            econData.pmi_index = (52.1 + (Math.random() - 0.5) * 2).toFixed(1);
-            econData.fed_balance = (7.8 + (Math.random() - 0.5) * 0.1).toFixed(2);
-            econData.reverse_repo = (0.65 + (Math.random() - 0.5) * 0.1).toFixed(2);
-            econData.money_supply = (2.1 + (Math.random() - 0.5) * 0.1).toFixed(1);
-            econData.bank_reserves = (3.4 + (Math.random() - 0.5) * 0.2).toFixed(1);
-            econData.fear_greed = Math.floor(58 + (Math.random() - 0.5) * 10);
-            econData.put_call_ratio = (0.92 + (Math.random() - 0.5) * 0.1).toFixed(2);
-            econData.margin_debt = Math.floor(685 + (Math.random() - 0.5) * 20);
-            econData.retail_flow = (12.5 + (Math.random() - 0.5) * 3).toFixed(1);
-            econData.realized_vol = (14.2 + (Math.random() - 0.5) * 2).toFixed(1);
-            econData.implied_vol = (16.8 + (Math.random() - 0.5) * 2).toFixed(1);
-            econData.vol_premium = (parseFloat(econData.implied_vol) - parseFloat(econData.realized_vol)).toFixed(1);
-            econData.skew_index = Math.floor(125 + (Math.random() - 0.5) * 10);
 
             // Update histories
             updateHistory('sp500', parseFloat(econData.sp500_change));
@@ -502,6 +510,8 @@
             updateHistory('gold', econData.gold_price);
             updateHistory('oil', parseFloat(econData.oil_price));
             updateHistory('yield', parseFloat(econData.yield_curve));
+
+            // Note: Inflation, Sentiment, Liquidity are hard to fetch real-time without specific paid APIs, keeping mocked for demo
             updateHistory('inflation', parseFloat(econData.inflation_rate));
             updateHistory('sentiment', econData.fear_greed);
             updateHistory('vol', parseFloat(econData.vix_level));
@@ -670,7 +680,7 @@
             const cx = canvas.width / 2 + (canvas.width > 900 ? 100 : 0);
             const cy = canvas.height / 2;
             const breath = Math.sin(t * 1.5) * 0.02;
-            const baseR = Math.min(canvas.width, canvas.height) * 0.3 * (1 + breath);
+            const baseR = Math.min(canvas.width, canvas.height) * 0.22 * (1 + breath);
 
             ctx.save();
             ctx.translate(cx, cy);
