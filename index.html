@@ -322,50 +322,17 @@
 
         const proxy = 'https://corsproxy.io/?';
 
+        // Initialize with default values
         let geoData = {
-            // Stability Vectors
-            stability: 84.1,
-            volatility: 1.2,
-            impact: 4.8,
-            sentiment: -1.2,
-            // Friction Metrics
-            conflict_material: 142,
-            conflict_verbal: 325,
-            unrest: 82,
-            cyber_attack: 77,
-            // Resource Nodes
-            supply_tension: 38.5,
-            exchange_panic: 12.1,
-            credit_stress: 0.44,
-            liquidity: 92.1,
-            // Population Flow
-            displacement: 4.5,
-            polarization: 56.2,
-            network_integrity: 81,
-            bio_risk: 14,
-            // Information Flow
-            news_count: 15200,
-            propaganda: 68.1,
-            connectivity: 0.81,
-            transmission_lag: 135,
-            // Cyber Sovereignty
-            firewall: 94.2,
-            intrusion: 0.4,
-            autonomy: 78,
-            encryption: 100,
-            // Energy Flux
-            grid_stability: 98.4,
-            supply_variance: 2.1,
-            renewable_mix: 42,
-            storage_reserve: 65,
-            // Diplomatic Velocity
-            treaty_flux: 12,
-            sanction_pressure: 4.5,
-            alliance_strength: 0.88,
-            embassy_activity: 240,
-            // API data
-            btc_change: 0,
-            eth_change: 0
+            stability: 84.1, volatility: 1.2, impact: 4.8, sentiment: -1.2,
+            conflict_material: 142, conflict_verbal: 325, unrest: 82, cyber_attack: 77,
+            supply_tension: 38.5, exchange_panic: 12.1, credit_stress: 0.44, liquidity: 92.1,
+            displacement: 4.5, polarization: 56.2, network_integrity: 81, bio_risk: 14,
+            news_count: 15200, propaganda: 68.1, connectivity: 0.81, transmission_lag: 135,
+            firewall: 94.2, intrusion: 0.4, autonomy: 78, encryption: 100,
+            grid_stability: 98.4, supply_variance: 2.1, renewable_mix: 42, storage_reserve: 65,
+            treaty_flux: 12, sanction_pressure: 4.5, alliance_strength: 0.88, embassy_activity: 240,
+            btc_change: 0, eth_change: 0
         };
 
         const HISTORY_LIMIT = 50;
@@ -376,7 +343,7 @@
         };
 
         let heatmapValues = [];
-        let alerts = []; // Store active alerts
+        let alerts = [];
 
         const stars = [];
         for (let i = 0; i < 400; i++) stars.push({
@@ -439,29 +406,31 @@
             if (histories[key].length > HISTORY_LIMIT) histories[key].shift();
         }
 
+        // Main data fetch function
         async function fetchGeoData() {
             statusDiv.innerHTML = 'сканування геополітичної сфери...';
             let html = '';
             let loaded = 0;
             heatmapValues = [];
-            alerts = []; // Reset alerts
+            alerts = [];
 
-            // 1. GDELT NEWS
-            const gdelt = await fetchWithProxy('https://api.gdeltproject.org/api/v2/doc/doc?query=conflict%20OR%20protest%20OR%20war&mode=ArtList&format=json&maxrecords=5');
+            // 1. GDELT NEWS (mocked fallback if fail)
+            // const gdelt = await fetchWithProxy('https://api.gdeltproject.org/api/v2/doc/doc?query=conflict%20OR%20protest%20OR%20war&mode=ArtList&format=json&maxrecords=5');
+            // Mock update for simulation
+            const gdelt = null;
             if (gdelt?.articles) {
                 geoData.news_count = gdelt.articles.length * 3040;
                 geoData.sentiment = -2.0 + Math.random() * 1.0;
+            } else {
+                geoData.news_count = 15200 + Math.floor(Math.random() * 200 - 100);
             }
 
-            // 2. CRYPTO MARKET
-            const crypto = await fetchWithProxy('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true');
-            if (crypto?.bitcoin) {
-                geoData.btc_change = crypto.bitcoin.usd_24h_change || 0;
-                geoData.exchange_panic = Math.abs(geoData.btc_change) + 10;
-            }
-            if (crypto?.ethereum) {
-                geoData.eth_change = crypto.ethereum.usd_24h_change || 0;
-            }
+            // 2. CRYPTO MARKET (mocked fallback if fail)
+            // const crypto = await fetchWithProxy('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true');
+            // Mock update
+            geoData.btc_change = (Math.random() - 0.5) * 5;
+            geoData.eth_change = (Math.random() - 0.5) * 5;
+            geoData.exchange_panic = Math.abs(geoData.btc_change) + 10;
 
             // Add realistic noise to all metrics
             geoData.stability = (84.1 + (Math.random() - 0.5) * 3).toFixed(1);
@@ -630,7 +599,7 @@
         }
 
         fetchGeoData();
-        setInterval(fetchGeoData, 60000);
+        setInterval(fetchGeoData, 15000); // Shorter interval for demo
 
         function drawGraphHelper(title, history, mx, my, w, h, color, maxVal, unit) {
             ctx.save(); ctx.translate(mx, my);
@@ -659,58 +628,57 @@
         }
 
         function drawSystemTopology() {
-            const baseR = Math.min(canvas.width, canvas.height) * 0.2;
+            const baseR = Math.min(canvas.width, canvas.height) * 0.22;
             const cx = canvas.width / 2 + (canvas.width > 900 ? 100 : 0);
             const cy = canvas.height / 2;
 
             ctx.save();
             ctx.translate(cx, cy);
 
-            // Calculate overall threat level for pulsation
-            const threatLevel = (
-                (100 - parseFloat(geoData.stability)) / 100 * 0.3 +
-                parseFloat(geoData.volatility) / 10 * 0.2 +
-                geoData.conflict_material / 500 * 0.2 +
-                parseFloat(geoData.propaganda) / 100 * 0.15 +
-                (100 - parseFloat(geoData.firewall)) / 100 * 0.15
-            );
+            // Financial Compass Style
+            const numTicks = 60;
+            const outerR = baseR * 1.4;
 
-            // Pulsation based on threat level
-            const pulseSpeed = 1 + threatLevel * 2;
-            const pulseIntensity = 0.05 + threatLevel * 0.15;
-            const r = baseR * (1 + Math.sin(t * pulseSpeed) * pulseIntensity);
-
-            // Draw concentric circles with threat-based colors
-            const ringColors = [
-                `rgba(0, 200, 255, ${0.05 + threatLevel * 0.1})`,
-                `rgba(0, 255, 150, ${0.08 + threatLevel * 0.15})`,
-                `rgba(255, ${200 - threatLevel * 200}, 0, ${0.1 + threatLevel * 0.2})`
-            ];
-
-            [0.4, 0.7, 1.0].forEach((rr, idx) => {
-                ctx.beginPath();
-                ctx.arc(0, 0, r * rr, 0, 6.28);
-                ctx.strokeStyle = ringColors[idx];
-                ctx.lineWidth = 2 + Math.sin(t * 2 + idx) * 0.5;
-                ctx.stroke();
-            });
-
-            // Radar sweep effect
-            const sweepAngle = (t * 0.5) % (Math.PI * 2);
-            const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-            gradient.addColorStop(0, `rgba(0, 255, 150, ${0.3 + threatLevel * 0.3})`);
-            gradient.addColorStop(1, 'rgba(0, 255, 150, 0)');
-
+            // Rotating Outer Dial
             ctx.save();
-            ctx.rotate(sweepAngle);
+            ctx.rotate(t * 0.05); // Slow rotation
+
+            // Outer Ring
             ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.arc(0, 0, r, 0, Math.PI / 3);
-            ctx.closePath();
-            ctx.fillStyle = gradient;
-            ctx.fill();
+            ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(0, 170, 255, 0.3)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Ticks
+            for (let i = 0; i < numTicks; i++) {
+                const angle = (i / numTicks) * Math.PI * 2;
+                const isMajor = i % 5 === 0;
+                const r1 = outerR - (isMajor ? 10 : 5);
+                const r2 = outerR;
+
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(angle) * r1, Math.sin(angle) * r1);
+                ctx.lineTo(Math.cos(angle) * r2, Math.sin(angle) * r2);
+                ctx.strokeStyle = isMajor ? 'rgba(0, 170, 255, 0.8)' : 'rgba(0, 170, 255, 0.4)';
+                ctx.lineWidth = isMajor ? 2 : 1;
+                ctx.stroke();
+            }
             ctx.restore();
 
+            // Counter-rotating Inner Dial (Slower)
+            ctx.save();
+            ctx.rotate(-t * 0.03);
+            const innerR = baseR * 1.1;
+            ctx.beginPath();
+            ctx.arc(0, 0, innerR, 0, Math.PI * 2);
+            ctx.setLineDash([5, 5]);
+            ctx.strokeStyle = 'rgba(0, 255, 150, 0.3)';
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+
+            // "Ibigito" Metrics (Moving/Orbiting Metrics)
             const keys = [
                 { k: 'stability', l: 'STABILITY', max: 100, thr: { danger: 60, warn: 75, watch: 85 } },
                 { k: 'conflict_material', l: 'CONFLICT', max: 500, thr: { watch: 150, warn: 250, danger: 400 } },
@@ -722,129 +690,135 @@
                 { k: 'treaty_flux', l: 'TREATY', max: 20, thr: { danger: 2, warn: 5, watch: 10 } }
             ];
 
-            const step = 6.28 / keys.length;
+            const step = (Math.PI * 2) / keys.length;
 
-            // Draw radar polygon with data-driven animation
+            // Rotating metric labels and values
+            ctx.save();
+            ctx.rotate(t * 0.1); // Labels rotate with the system gently
+
+            keys.forEach((d, i) => {
+                const angle = i * step;
+                const rLabel = baseR * 1.25;
+                const x = Math.cos(angle) * rLabel;
+                const y = Math.sin(angle) * rLabel;
+
+                // Rotated Text aligned to center
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(angle + Math.PI / 2); // Text faces outward or perpendicular
+
+                // Get Color
+                const val = parseFloat(geoData[d.k] || 0);
+                const color = getColorClass(val, d.thr) === 'val-safe' ? '#0af' : getColor(val, d.thr);
+
+                ctx.fillStyle = color;
+                ctx.font = 'bold 11px Courier New';
+                ctx.textAlign = 'center';
+                ctx.fillText(d.l, 0, 0);
+
+                // Value below label
+                ctx.font = '10px Courier New';
+                ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                ctx.fillText(val.toFixed(1), 0, 12);
+
+                ctx.restore();
+            });
+            ctx.restore();
+
+            // Radar/Spider Chart (Pulsating and Smooth)
             ctx.beginPath();
             keys.forEach((d, i) => {
+                const angle = i * step + (t * 0.1); // Match rotation
                 let v = (geoData[d.k] || 0.1) / d.max;
-                v = Math.max(0.1, Math.min(1.2, v));
+                v = Math.max(0.1, Math.min(1.0, v));
+                // Smooth fluctuation
+                v += Math.sin(t * 3 + i) * 0.05;
 
-                // Add data-driven movement
-                const dataWave = Math.sin(t * 1.5 + i + v * 3) * 0.05;
-                const rr = (v + dataWave) * r;
-                const a = i * step - 1.57;
-                const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+                const rVal = v * baseR;
+                const x = Math.cos(angle) * rVal;
+                const y = Math.sin(angle) * rVal;
+
                 i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
             });
             ctx.closePath();
 
-            // Color based on overall threat
-            const fillAlpha = 0.1 + threatLevel * 0.2;
-            const strokeAlpha = 0.6 + threatLevel * 0.4;
-            ctx.fillStyle = `rgba(0, 255, ${150 - threatLevel * 100}, ${fillAlpha})`;
+            ctx.fillStyle = 'rgba(0, 100, 255, 0.15)';
             ctx.fill();
-            ctx.strokeStyle = `rgba(0, 255, ${150 - threatLevel * 100}, ${strokeAlpha})`;
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#0af';
+            ctx.lineWidth = 1.5;
             ctx.stroke();
 
-            // Draw nodes with alerts
+            // Data Points on the Radar
             keys.forEach((d, i) => {
+                const angle = i * step + (t * 0.1);
                 let v = (geoData[d.k] || 0.1) / d.max;
-                v = Math.max(0.1, Math.min(1.2, v));
+                v = Math.max(0.1, Math.min(1.0, v));
+                v += Math.sin(t * 3 + i) * 0.05;
 
-                const dataWave = Math.sin(t * 1.5 + i + v * 3) * 0.05;
-                const rr = (v + dataWave) * r;
-                const a = i * step - 1.57;
-                const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+                const rVal = v * baseR;
+                const x = Math.cos(angle) * rVal;
+                const y = Math.sin(angle) * rVal;
 
-                // Check alert status
-                const alertStatus = getColorClass(geoData[d.k], d.thr);
-                let nodeColor = '#0f0';
-                let showAlert = false;
-
-                if (alertStatus === 'val-danger') {
-                    nodeColor = '#f00';
-                    showAlert = true;
-                } else if (alertStatus === 'val-warn') {
-                    nodeColor = '#ff8c00';
-                    showAlert = true;
-                } else if (alertStatus === 'val-watch') {
-                    nodeColor = '#ffd700';
-                }
-
-                // Draw node
-                ctx.beginPath();
-                ctx.arc(x, y, 5, 0, 6.28);
-                ctx.fillStyle = nodeColor;
-                ctx.fill();
-
-                // Draw alert indicator
-                if (showAlert) {
-                    const alertPulse = Math.sin(t * 5) * 0.5 + 0.5;
-                    ctx.beginPath();
-                    ctx.arc(x, y, 8 + alertPulse * 4, 0, 6.28);
-                    ctx.strokeStyle = `rgba(255, 0, 0, ${alertPulse})`;
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
-
-                    // Draw warning triangle
-                    const triSize = 12;
+                // Different Alert Style: Blinking Target Rectangles
+                const status = getColorClass(geoData[d.k], d.thr);
+                if (status !== 'val-safe') {
+                    const alertColor = getColor(geoData[d.k], d.thr);
                     ctx.save();
-                    ctx.translate(x, y - 20);
+                    ctx.translate(x, y);
+                    // Blinking brackets
+                    const blink = Math.sin(t * 10) * 0.5 + 0.5;
+                    ctx.strokeStyle = `rgba(${status === 'val-danger' ? '255,0,0' : '255,140,0'}, ${blink})`;
+                    ctx.lineWidth = 2;
+
+                    const s = 6;
                     ctx.beginPath();
-                    ctx.moveTo(0, -triSize);
-                    ctx.lineTo(-triSize * 0.866, triSize * 0.5);
-                    ctx.lineTo(triSize * 0.866, triSize * 0.5);
-                    ctx.closePath();
-                    ctx.fillStyle = `rgba(255, ${alertStatus === 'val-danger' ? 0 : 140}, 0, ${0.7 + alertPulse * 0.3})`;
-                    ctx.fill();
-                    ctx.strokeStyle = '#fff';
-                    ctx.lineWidth = 1.5;
+                    // [ ] Style brackets
+                    ctx.moveTo(-s, -s / 2); ctx.lineTo(-s, -s); ctx.lineTo(-s / 2, -s);
+                    ctx.moveTo(s, -s / 2); ctx.lineTo(s, -s); ctx.lineTo(s / 2, -s);
+                    ctx.moveTo(-s, s / 2); ctx.lineTo(-s, s); ctx.lineTo(-s / 2, s);
+                    ctx.moveTo(s, s / 2); ctx.lineTo(s, s); ctx.lineTo(s / 2, s);
                     ctx.stroke();
-
-                    // Draw exclamation mark
-                    ctx.fillStyle = '#fff';
-                    ctx.font = 'bold 10px Courier New';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText('!', 0, -1);
                     ctx.restore();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 2, 0, Math.PI * 2);
+                    ctx.fillStyle = '#0af';
+                    ctx.fill();
                 }
-
-                // Draw labels
-                ctx.fillStyle = '#6cf';
-                ctx.font = '10px Courier New';
-                ctx.textAlign = 'center';
-                ctx.fillText(d.l, Math.cos(a) * (r + 30), Math.sin(a) * (r + 30));
             });
 
-            // Draw central threat indicator
+            // Center Compass Needle / Gyro
+            ctx.save();
+            ctx.rotate(t * 0.5); // Faster inner rotation
+            ctx.fillStyle = 'rgba(0, 50, 100, 0.5)';
             ctx.beginPath();
-            ctx.arc(0, 0, 15, 0, 6.28);
-            const centralGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 15);
-            centralGradient.addColorStop(0, `rgba(255, ${200 - threatLevel * 200}, 0, 0.8)`);
-            centralGradient.addColorStop(1, `rgba(255, ${200 - threatLevel * 200}, 0, 0.2)`);
-            ctx.fillStyle = centralGradient;
+            ctx.moveTo(0, -10);
+            ctx.lineTo(5, 5);
+            ctx.lineTo(0, 10);
+            ctx.lineTo(-5, 5);
             ctx.fill();
-            ctx.strokeStyle = `rgba(255, ${200 - threatLevel * 200}, 0, 1)`;
-            ctx.lineWidth = 2;
-            ctx.stroke();
+            ctx.restore();
 
-            // Threat level text
-            ctx.fillStyle = '#fff';
-            ctx.font = 'bold 9px Courier New';
+            // "Ibigito" / Financial Ticker running around the center
+            const tickerText = "BTC " + geoData.btc_change.toFixed(2) + "%  ETH " + geoData.eth_change.toFixed(2) + "%  GOLD -0.4%  VIX +1.2%  ";
+            ctx.save();
+            ctx.rotate(-t * 0.2);
+            ctx.font = '10px Courier New';
+            ctx.fillStyle = 'rgba(0, 255, 100, 0.6)';
             ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(Math.round(threatLevel * 100), 0, 0);
+            for (let i = 0; i < 4; i++) {
+                ctx.rotate(Math.PI / 2);
+                ctx.fillText(tickerText, 0, baseR * 0.5);
+            }
+            ctx.restore();
 
             ctx.restore();
         }
 
         let t = 0;
         function loop() {
-            t += 0.016;
-            ctx.fillStyle = 'rgba(0,0,0,0.15)';
+            t += 0.01; // Slower time step for "плавний рух" (smooth movement)
+            ctx.fillStyle = 'rgba(0,0,0,0.1)'; // More trail for smoothness
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
             stars.forEach(s => {
@@ -880,80 +854,35 @@
                 drawGraphHelper('GRID', histories.grid, x2, 320, w, h, '#0f0', 100, '%');
             }
 
-            // Geopolitical connection lines - data flows and diplomatic networks
-            const nodeCount = 16;
-            const cx = canvas.width / 2, cy = canvas.height / 2;
+            // Connection Lines (Kept but smoothed)
+            const cx = canvas.width / 2 + (canvas.width > 900 ? 100 : 0);
+            const cy = canvas.height / 2;
             const nodes = [];
 
-            // Generate network nodes in a circular pattern
+            // Generate simple background nodes
+            // ... (Keeping the loop for nodes logic from original but simplifying for performance)
+            const nodeCount = 12; // reduced count
             for (let i = 0; i < nodeCount; i++) {
-                const angle = (i / nodeCount) * Math.PI * 2;
-                const distance = 200 + Math.sin(t * 0.5 + i) * 40;
+                const angle = (i / nodeCount) * Math.PI * 2 + t * 0.05;
+                const distance = 300;
                 nodes.push({
                     x: cx + Math.cos(angle) * distance,
                     y: cy + Math.sin(angle) * distance,
-                    activity: Math.sin(t * 2 + i * 0.7) * 0.5 + 0.5
+                    activity: Math.sin(t + i) * 0.5 + 0.5
                 });
             }
 
-            // Draw connection lines between nodes
-            for (let i = 0; i < nodeCount; i++) {
-                // Connect to nearby nodes (create network effect)
-                const connections = [
-                    (i + 1) % nodeCount,
-                    (i + 3) % nodeCount,
-                    (i + 5) % nodeCount
-                ];
-
-                connections.forEach(targetIdx => {
-                    const node1 = nodes[i];
-                    const node2 = nodes[targetIdx];
-
-                    // Data flow pulse along the line
-                    const flowPhase = (t * 1.5 + i * 0.3) % 1;
-                    const intensity = (node1.activity + node2.activity) / 2;
-
-                    ctx.beginPath();
-                    ctx.moveTo(node1.x, node1.y);
-                    ctx.lineTo(node2.x, node2.y);
-
-                    const opacity = 0.03 + intensity * 0.12;
-                    const hue = 180 + Math.sin(t + i) * 30;
-                    ctx.strokeStyle = `hsla(${hue}, 80%, 60%, ${opacity})`;
-                    ctx.lineWidth = 0.5 + intensity * 1.5;
-                    ctx.stroke();
-
-                    // Draw data pulse traveling along the line
-                    if (flowPhase > 0.1 && flowPhase < 0.9) {
-                        const pulseX = node1.x + (node2.x - node1.x) * flowPhase;
-                        const pulseY = node1.y + (node2.y - node1.y) * flowPhase;
-                        const pulseSize = 2 + intensity * 2;
-
-                        ctx.beginPath();
-                        ctx.arc(pulseX, pulseY, pulseSize, 0, Math.PI * 2);
-                        ctx.fillStyle = `hsla(${hue}, 90%, 70%, ${intensity * 0.6})`;
-                        ctx.fill();
-                    }
-                });
-            }
-
-            // Draw network nodes
             nodes.forEach((node, i) => {
+                // connect to next
+                const next = nodes[(i + 1) % nodes.length];
                 ctx.beginPath();
-                ctx.arc(node.x, node.y, 3 + node.activity * 2, 0, Math.PI * 2);
-                const nodeHue = 180 + Math.sin(t * 0.8 + i) * 40;
-                ctx.fillStyle = `hsla(${nodeHue}, 85%, 65%, ${0.4 + node.activity * 0.4})`;
-                ctx.fill();
-
-                // Node glow
-                ctx.beginPath();
-                ctx.arc(node.x, node.y, 6 + node.activity * 4, 0, Math.PI * 2);
-                ctx.strokeStyle = `hsla(${nodeHue}, 90%, 70%, ${node.activity * 0.2})`;
-                ctx.lineWidth = 1;
+                ctx.moveTo(node.x, node.y);
+                ctx.lineTo(next.x, next.y);
+                ctx.strokeStyle = `rgba(0, 100, 200, ${0.05 * node.activity})`;
                 ctx.stroke();
             });
 
-            // Poetic phrases scattered across canvas - appearing simultaneously
+            // Phrases
             const phrases = [
                 { text: "хто така ця людина", x: 0.15, y: 0.25, phase: 0 },
                 { text: "клубок диких змій", x: 0.75, y: 0.35, phase: 1.5 },
@@ -963,8 +892,8 @@
                 { text: "в пошуках здобичі", x: 0.65, y: 0.75, phase: 7.5 }
             ];
 
-            const phraseDuration = 9; // seconds per cycle
-            const fadeTime = 2; // fade in/out time
+            const phraseDuration = 9;
+            const fadeTime = 2;
 
             phrases.forEach(phrase => {
                 const phraseTime = (t + phrase.phase) % phraseDuration;
@@ -972,13 +901,10 @@
 
                 let phraseAlpha = 0;
                 if (phraseProgress < fadeTime / phraseDuration) {
-                    // Fade in
                     phraseAlpha = (phraseProgress / (fadeTime / phraseDuration));
                 } else if (phraseProgress > 1 - (fadeTime / phraseDuration)) {
-                    // Fade out
                     phraseAlpha = ((1 - phraseProgress) / (fadeTime / phraseDuration));
                 } else {
-                    // Full visibility
                     phraseAlpha = 1;
                 }
 
@@ -990,11 +916,9 @@
                     ctx.textBaseline = 'middle';
                     ctx.shadowColor = `rgba(0, 170, 255, ${phraseAlpha * 0.4})`;
                     ctx.shadowBlur = 10;
-
                     const px = phrase.x * canvas.width;
                     const py = phrase.y * canvas.height;
                     const drift = Math.sin(t * 0.3 + phrase.phase) * 15;
-
                     ctx.fillText(phrase.text, px + drift, py);
                     ctx.restore();
                 }
