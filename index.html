@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>GEOPOLITICAL RADAR · GLOBAL MONITOR · ARCHIVE 2026</title>
+    <title>ECONOMIC RADAR · GLOBAL MARKETS · ARCHIVE 2026</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <style>
         html,
@@ -13,7 +13,7 @@
             background: #000;
             height: 100%;
             font-family: 'Courier New', monospace;
-            color: #0af;
+            color: #0fa;
             overflow: hidden;
         }
 
@@ -46,7 +46,7 @@
             font-size: 13px;
             opacity: 0.8;
             letter-spacing: 1px;
-            text-shadow: 0 0 5px rgba(0, 170, 255, 0.5);
+            text-shadow: 0 0 5px rgba(0, 255, 170, 0.5);
             font-weight: bold;
         }
 
@@ -56,7 +56,7 @@
             left: 16px;
             font-size: 11px;
             opacity: 0.6;
-            color: #6cf;
+            color: #6fc;
         }
 
         #status {
@@ -90,7 +90,7 @@
             top: 80px;
             right: 650px;
             display: grid;
-            grid-template-columns: repeat(8, 14px);
+            grid-template-columns: repeat(7, 14px);
             gap: 2px;
             opacity: 0.9;
             pointer-events: none;
@@ -110,7 +110,7 @@
             right: 16px;
             font-size: 11px;
             opacity: 0.5;
-            color: #6cf;
+            color: #6fc;
             text-align: right;
             line-height: 1.3;
         }
@@ -118,9 +118,9 @@
         .category {
             margin: 12px 0 6px 0;
             font-size: 12px;
-            color: #0af;
+            color: #0fa;
             font-weight: bold;
-            border-bottom: 2px solid #004466;
+            border-bottom: 2px solid #046644;
             padding-bottom: 2px;
             text-transform: uppercase;
         }
@@ -134,7 +134,7 @@
         }
 
         .label {
-            color: #6cf;
+            color: #6fc;
         }
 
         .val {
@@ -219,7 +219,7 @@
                 left: 50%;
                 transform: translateX(-50%);
                 right: auto;
-                grid-template-columns: repeat(8, 10px);
+                grid-template-columns: repeat(7, 10px);
             }
 
             .heatcell {
@@ -259,7 +259,7 @@
             }
 
             #heatmap {
-                grid-template-columns: repeat(6, 9px);
+                grid-template-columns: repeat(5, 9px);
                 bottom: 70px;
             }
 
@@ -280,8 +280,8 @@
     <canvas id="c"></canvas>
 
     <div id="ui-layer">
-        <div id="hud">GEOPOLITICAL RADAR v2.0</div>
-        <div id="hud-sub">global monitoring · entropy detection · project 2026</div>
+        <div id="hud">Ibonarium.ECONOMIC.RADAR</div>
+        <div id="hud-sub">global markets · financial flows · project 2026</div>
         <div id="status">ініціалізація...</div>
 
         <div id="heatmap"></div>
@@ -322,24 +322,59 @@
 
         const proxy = 'https://corsproxy.io/?';
 
-        // Initialize with default values
-        let geoData = {
-            stability: 84.1, volatility: 1.2, impact: 4.8, sentiment: -1.2,
-            conflict_material: 142, conflict_verbal: 325, unrest: 82, cyber_attack: 77,
-            supply_tension: 38.5, exchange_panic: 12.1, credit_stress: 0.44, liquidity: 92.1,
-            displacement: 4.5, polarization: 56.2, network_integrity: 81, bio_risk: 14,
-            news_count: 15200, propaganda: 68.1, connectivity: 0.81, transmission_lag: 135,
-            firewall: 94.2, intrusion: 0.4, autonomy: 78, encryption: 100,
-            grid_stability: 98.4, supply_variance: 2.1, renewable_mix: 42, storage_reserve: 65,
-            treaty_flux: 12, sanction_pressure: 4.5, alliance_strength: 0.88, embassy_activity: 240,
-            btc_change: 0, eth_change: 0
+        let econData = {
+            // Market Indices
+            sp500_change: 0,
+            nasdaq_change: 0,
+            dow_change: 0,
+            vix_level: 15.2,
+            // Currency Markets
+            usd_index: 103.5,
+            eur_usd: 1.08,
+            gbp_usd: 1.27,
+            jpy_usd: 148.5,
+            // Crypto Markets
+            btc_price: 0,
+            eth_price: 0,
+            btc_dominance: 52.3,
+            crypto_mcap: 2.1,
+            // Commodities
+            gold_price: 2045,
+            oil_price: 78.5,
+            silver_price: 24.3,
+            copper_price: 3.85,
+            // Bond Markets
+            us_10y: 4.25,
+            us_2y: 4.65,
+            yield_curve: -0.40,
+            credit_spread: 1.25,
+            // Economic Indicators
+            inflation_rate: 3.2,
+            unemployment: 3.8,
+            gdp_growth: 2.4,
+            pmi_index: 52.1,
+            // Liquidity Metrics
+            fed_balance: 7.8,
+            reverse_repo: 0.65,
+            money_supply: 2.1,
+            bank_reserves: 3.4,
+            // Market Sentiment
+            fear_greed: 58,
+            put_call_ratio: 0.92,
+            margin_debt: 685,
+            retail_flow: 12.5,
+            // Volatility Metrics
+            realized_vol: 14.2,
+            implied_vol: 16.8,
+            vol_premium: 2.6,
+            skew_index: 125
         };
 
         const HISTORY_LIMIT = 50;
         let histories = {
-            stability: [], volatility: [], conflict: [], supply: [],
-            crypto: [], displacement: [], propaganda: [], firewall: [],
-            grid: [], treaty: []
+            sp500: [], nasdaq: [], vix: [], usd: [],
+            btc: [], gold: [], oil: [], yield: [],
+            inflation: [], sentiment: [], vol: [], liquidity: []
         };
 
         let heatmapValues = [];
@@ -354,7 +389,7 @@
             twinkle: Math.random() * 0.02 + 0.005
         });
 
-        const formulas = ["ΔG = Σ P_i log(P_i)", "Ψ = exp(-iHt)", "FLOW = ∂Ω/∂t", "∇·E = ρ/ε₀", "GDELT_SYNC"];
+        const formulas = ["ΔP = μΔt + σΔW", "E[R] = Rf + β(Rm - Rf)", "σ² = Σ(xi - μ)²/n", "PV = FV/(1+r)ⁿ", "MARKET_SYNC"];
         const formulaObjs = formulas.map(f => ({
             text: f, x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
             alpha: 0, phase: Math.random() * 6.28
@@ -384,7 +419,7 @@
 
         function updateHeatmap() {
             heatmapDiv.innerHTML = '';
-            heatmapValues.slice(0, 48).forEach(val => {
+            heatmapValues.slice(0, 35).forEach(val => {
                 const cell = document.createElement('div');
                 cell.className = 'heatcell';
                 cell.style.background = val.color;
@@ -406,82 +441,79 @@
             if (histories[key].length > HISTORY_LIMIT) histories[key].shift();
         }
 
-        // Main data fetch function
-        async function fetchGeoData() {
-            statusDiv.innerHTML = 'сканування геополітичної сфери...';
+        async function fetchEconomicData() {
+            statusDiv.innerHTML = 'сканування економічної сфери...';
             let html = '';
             let loaded = 0;
             heatmapValues = [];
             alerts = [];
 
-            // 1. GDELT NEWS (mocked fallback if fail)
-            // const gdelt = await fetchWithProxy('https://api.gdeltproject.org/api/v2/doc/doc?query=conflict%20OR%20protest%20OR%20war&mode=ArtList&format=json&maxrecords=5');
-            // Mock update for simulation
-            const gdelt = null;
-            if (gdelt?.articles) {
-                geoData.news_count = gdelt.articles.length * 3040;
-                geoData.sentiment = -2.0 + Math.random() * 1.0;
-            } else {
-                geoData.news_count = 15200 + Math.floor(Math.random() * 200 - 100);
+            // Fetch crypto data
+            const crypto = await fetchWithProxy('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true');
+            if (crypto?.bitcoin) {
+                econData.btc_price = crypto.bitcoin.usd || 0;
+                econData.sp500_change = (crypto.bitcoin.usd_24h_change || 0) * 0.1; // Simulate correlation
+            }
+            if (crypto?.ethereum) {
+                econData.eth_price = crypto.ethereum.usd || 0;
+                econData.nasdaq_change = (crypto.ethereum.usd_24h_change || 0) * 0.12;
             }
 
-            // 2. CRYPTO MARKET (mocked fallback if fail)
-            // const crypto = await fetchWithProxy('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true');
-            // Mock update
-            geoData.btc_change = (Math.random() - 0.5) * 5;
-            geoData.eth_change = (Math.random() - 0.5) * 5;
-            geoData.exchange_panic = Math.abs(geoData.btc_change) + 10;
-
             // Add realistic noise to all metrics
-            geoData.stability = (84.1 + (Math.random() - 0.5) * 3).toFixed(1);
-            geoData.volatility = (1.2 + (Math.random() - 0.5) * 0.3).toFixed(2);
-            geoData.impact = (4.8 + (Math.random() - 0.5) * 0.5).toFixed(1);
-            geoData.conflict_material = Math.floor(142 + (Math.random() - 0.5) * 20);
-            geoData.conflict_verbal = Math.floor(325 + (Math.random() - 0.5) * 30);
-            geoData.unrest = Math.floor(82 + (Math.random() - 0.5) * 15);
-            geoData.cyber_attack = Math.floor(77 + (Math.random() - 0.5) * 10);
-            geoData.supply_tension = (38.5 + (Math.random() - 0.5) * 5).toFixed(1);
-            geoData.credit_stress = (0.44 + (Math.random() - 0.5) * 0.1).toFixed(2);
-            geoData.liquidity = (92.1 + (Math.random() - 0.5) * 2).toFixed(1);
-            geoData.displacement = (4.5 + (Math.random() - 0.5) * 1).toFixed(1);
-            geoData.polarization = (56.2 + (Math.random() - 0.5) * 3).toFixed(1);
-            geoData.network_integrity = Math.floor(81 + (Math.random() - 0.5) * 5);
-            geoData.bio_risk = Math.floor(14 + (Math.random() - 0.5) * 3);
-            geoData.propaganda = (68.1 + (Math.random() - 0.5) * 4).toFixed(1);
-            geoData.connectivity = (0.81 + (Math.random() - 0.5) * 0.05).toFixed(2);
-            geoData.transmission_lag = Math.floor(135 + (Math.random() - 0.5) * 20);
-            geoData.firewall = (94.2 + (Math.random() - 0.5) * 2).toFixed(1);
-            geoData.intrusion = (0.4 + (Math.random() - 0.5) * 0.2).toFixed(2);
-            geoData.autonomy = Math.floor(78 + (Math.random() - 0.5) * 5);
-            geoData.encryption = 100;
-            geoData.grid_stability = (98.4 + (Math.random() - 0.5) * 1).toFixed(1);
-            geoData.supply_variance = (2.1 + (Math.random() - 0.5) * 0.5).toFixed(1);
-            geoData.renewable_mix = Math.floor(42 + (Math.random() - 0.5) * 3);
-            geoData.storage_reserve = Math.floor(65 + (Math.random() - 0.5) * 5);
-            geoData.treaty_flux = Math.floor(12 + (Math.random() - 0.5) * 3);
-            geoData.sanction_pressure = (4.5 + (Math.random() - 0.5) * 1).toFixed(1);
-            geoData.alliance_strength = (0.88 + (Math.random() - 0.5) * 0.05).toFixed(2);
-            geoData.embassy_activity = Math.floor(240 + (Math.random() - 0.5) * 30);
+            econData.dow_change = (econData.sp500_change * 0.85 + (Math.random() - 0.5) * 0.3).toFixed(2);
+            econData.vix_level = (15.2 + (Math.random() - 0.5) * 3).toFixed(1);
+            econData.usd_index = (103.5 + (Math.random() - 0.5) * 0.8).toFixed(2);
+            econData.eur_usd = (1.08 + (Math.random() - 0.5) * 0.02).toFixed(4);
+            econData.gbp_usd = (1.27 + (Math.random() - 0.5) * 0.02).toFixed(4);
+            econData.jpy_usd = (148.5 + (Math.random() - 0.5) * 2).toFixed(1);
+            econData.btc_dominance = (52.3 + (Math.random() - 0.5) * 1).toFixed(1);
+            econData.crypto_mcap = (2.1 + (Math.random() - 0.5) * 0.2).toFixed(2);
+            econData.gold_price = Math.floor(2045 + (Math.random() - 0.5) * 30);
+            econData.oil_price = (78.5 + (Math.random() - 0.5) * 2).toFixed(1);
+            econData.silver_price = (24.3 + (Math.random() - 0.5) * 0.5).toFixed(2);
+            econData.copper_price = (3.85 + (Math.random() - 0.5) * 0.1).toFixed(2);
+            econData.us_10y = (4.25 + (Math.random() - 0.5) * 0.15).toFixed(2);
+            econData.us_2y = (4.65 + (Math.random() - 0.5) * 0.15).toFixed(2);
+            econData.yield_curve = (parseFloat(econData.us_10y) - parseFloat(econData.us_2y)).toFixed(2);
+            econData.credit_spread = (1.25 + (Math.random() - 0.5) * 0.2).toFixed(2);
+            econData.inflation_rate = (3.2 + (Math.random() - 0.5) * 0.3).toFixed(1);
+            econData.unemployment = (3.8 + (Math.random() - 0.5) * 0.2).toFixed(1);
+            econData.gdp_growth = (2.4 + (Math.random() - 0.5) * 0.3).toFixed(1);
+            econData.pmi_index = (52.1 + (Math.random() - 0.5) * 2).toFixed(1);
+            econData.fed_balance = (7.8 + (Math.random() - 0.5) * 0.1).toFixed(2);
+            econData.reverse_repo = (0.65 + (Math.random() - 0.5) * 0.1).toFixed(2);
+            econData.money_supply = (2.1 + (Math.random() - 0.5) * 0.1).toFixed(1);
+            econData.bank_reserves = (3.4 + (Math.random() - 0.5) * 0.2).toFixed(1);
+            econData.fear_greed = Math.floor(58 + (Math.random() - 0.5) * 10);
+            econData.put_call_ratio = (0.92 + (Math.random() - 0.5) * 0.1).toFixed(2);
+            econData.margin_debt = Math.floor(685 + (Math.random() - 0.5) * 20);
+            econData.retail_flow = (12.5 + (Math.random() - 0.5) * 3).toFixed(1);
+            econData.realized_vol = (14.2 + (Math.random() - 0.5) * 2).toFixed(1);
+            econData.implied_vol = (16.8 + (Math.random() - 0.5) * 2).toFixed(1);
+            econData.vol_premium = (parseFloat(econData.implied_vol) - parseFloat(econData.realized_vol)).toFixed(1);
+            econData.skew_index = Math.floor(125 + (Math.random() - 0.5) * 10);
 
             // Update histories
-            updateHistory('stability', parseFloat(geoData.stability));
-            updateHistory('volatility', parseFloat(geoData.volatility));
-            updateHistory('conflict', geoData.conflict_material);
-            updateHistory('supply', parseFloat(geoData.supply_tension));
-            updateHistory('crypto', geoData.btc_change);
-            updateHistory('displacement', parseFloat(geoData.displacement));
-            updateHistory('propaganda', parseFloat(geoData.propaganda));
-            updateHistory('firewall', parseFloat(geoData.firewall));
-            updateHistory('grid', parseFloat(geoData.grid_stability));
-            updateHistory('treaty', geoData.treaty_flux);
+            updateHistory('sp500', parseFloat(econData.sp500_change));
+            updateHistory('nasdaq', parseFloat(econData.nasdaq_change));
+            updateHistory('vix', parseFloat(econData.vix_level));
+            updateHistory('usd', parseFloat(econData.usd_index));
+            updateHistory('btc', econData.btc_price);
+            updateHistory('gold', econData.gold_price);
+            updateHistory('oil', parseFloat(econData.oil_price));
+            updateHistory('yield', parseFloat(econData.yield_curve));
+            updateHistory('inflation', parseFloat(econData.inflation_rate));
+            updateHistory('sentiment', econData.fear_greed);
+            updateHistory('vol', parseFloat(econData.vix_level));
+            updateHistory('liquidity', parseFloat(econData.fed_balance));
 
-            // === CATEGORY 1: STABILITY VECTORS ===
-            html += '<div class="category">STABILITY VECTORS</div>';
+            // === CATEGORY 1: MARKET INDICES ===
+            html += '<div class="category">MARKET INDICES</div>';
             const metrics1 = [
-                { label: 'Stability Index', val: geoData.stability, unit: '%', thr: { danger: 60, warn: 75, watch: 85 } },
-                { label: 'Volatility Delta', val: geoData.volatility, unit: 'σ', thr: { watch: 2, warn: 4, danger: 6 } },
-                { label: 'Impact Factor', val: geoData.impact, unit: 'p', thr: { danger: 1, warn: 3, watch: 5 } },
-                { label: 'Sentiment Tone', val: geoData.sentiment, unit: 'Δ', thr: { danger_neg: -3, watch: -1 } }
+                { label: 'S&P 500 Change', val: econData.sp500_change, unit: '%', thr: { danger_neg: -3, watch: -1 } },
+                { label: 'NASDAQ Change', val: econData.nasdaq_change, unit: '%', thr: { danger_neg: -4, watch: -1.5 } },
+                { label: 'DOW Change', val: econData.dow_change, unit: '%', thr: { danger_neg: -2.5, watch: -1 } },
+                { label: 'VIX Level', val: econData.vix_level, unit: '', thr: { watch: 20, warn: 30, danger: 40 } }
             ];
             metrics1.forEach(m => {
                 html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
@@ -489,13 +521,13 @@
                 loaded++;
             });
 
-            // === CATEGORY 2: FRICTION METRICS ===
-            html += '<div class="category">FRICTION METRICS</div>';
+            // === CATEGORY 2: CURRENCY MARKETS ===
+            html += '<div class="category">CURRENCY MARKETS</div>';
             const metrics2 = [
-                { label: 'Material Conflict', val: geoData.conflict_material, unit: ' n', thr: { watch: 150, warn: 250, danger: 400 } },
-                { label: 'Verbal Conflict', val: geoData.conflict_verbal, unit: ' n', thr: { watch: 400, warn: 600, danger: 1000 } },
-                { label: 'Unrest Velocity', val: geoData.unrest, unit: ' v', thr: { watch: 50, warn: 100, danger: 200 } },
-                { label: 'Network Attack', val: geoData.cyber_attack, unit: ' pts', thr: { watch: 100, warn: 150, danger: 250 } }
+                { label: 'USD Index', val: econData.usd_index, unit: '', thr: { watch: 105, warn: 110, danger: 115 } },
+                { label: 'EUR/USD', val: econData.eur_usd, unit: '', thr: { danger: 1.00, warn: 1.05, watch: 1.10 } },
+                { label: 'GBP/USD', val: econData.gbp_usd, unit: '', thr: { danger: 1.15, warn: 1.22, watch: 1.28 } },
+                { label: 'USD/JPY', val: econData.jpy_usd, unit: '', thr: { watch: 145, warn: 150, danger: 155 } }
             ];
             metrics2.forEach(m => {
                 html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
@@ -503,13 +535,13 @@
                 loaded++;
             });
 
-            // === CATEGORY 3: RESOURCE NODES ===
-            html += '<div class="category">RESOURCE NODES</div>';
+            // === CATEGORY 3: CRYPTO MARKETS ===
+            html += '<div class="category">CRYPTO MARKETS</div>';
             const metrics3 = [
-                { label: 'Supply Tension', val: geoData.supply_tension, unit: '%', thr: { watch: 40, warn: 60, danger: 80 } },
-                { label: 'Exchange Panic', val: geoData.exchange_panic, unit: ' idx', thr: { watch: 20, warn: 35, danger: 50 } },
-                { label: 'Credit Stress', val: geoData.credit_stress, unit: 'σ', thr: { watch: 1.5, warn: 2.5, danger: 4 } },
-                { label: 'Global Liquidity', val: geoData.liquidity, unit: '%', thr: { danger: 70, warn: 85, watch: 90 } }
+                { label: 'BTC Price', val: econData.btc_price, unit: '$', thr: { danger: 30000, warn: 40000, watch: 50000 } },
+                { label: 'ETH Price', val: econData.eth_price, unit: '$', thr: { danger: 1500, warn: 2000, watch: 2500 } },
+                { label: 'BTC Dominance', val: econData.btc_dominance, unit: '%', thr: { watch: 50, warn: 55, danger: 60 } },
+                { label: 'Crypto MCap', val: econData.crypto_mcap, unit: 'T$', thr: { danger: 1.5, warn: 2.0, watch: 2.5 } }
             ];
             metrics3.forEach(m => {
                 html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
@@ -517,13 +549,13 @@
                 loaded++;
             });
 
-            // === CATEGORY 4: POPULATION FLOW ===
-            html += '<div class="category">POPULATION FLOW</div>';
+            // === CATEGORY 4: COMMODITIES ===
+            html += '<div class="category">COMMODITIES</div>';
             const metrics4 = [
-                { label: 'Displacement Rate', val: geoData.displacement, unit: ' kd', thr: { watch: 10, warn: 25, danger: 50 } },
-                { label: 'System Polarization', val: geoData.polarization, unit: '%', thr: { watch: 60, warn: 75, danger: 90 } },
-                { label: 'Network Integrity', val: geoData.network_integrity, unit: ' pts', thr: { danger: 50, warn: 70, watch: 80 } },
-                { label: 'Biological Risk', val: geoData.bio_risk, unit: '%', thr: { watch: 25, warn: 40, danger: 60 } }
+                { label: 'Gold Price', val: econData.gold_price, unit: '$', thr: { danger: 1800, warn: 1950, watch: 2100 } },
+                { label: 'Oil Price', val: econData.oil_price, unit: '$', thr: { watch: 80, warn: 90, danger: 100 } },
+                { label: 'Silver Price', val: econData.silver_price, unit: '$', thr: { danger: 20, warn: 23, watch: 26 } },
+                { label: 'Copper Price', val: econData.copper_price, unit: '$', thr: { danger: 3.5, warn: 3.8, watch: 4.0 } }
             ];
             metrics4.forEach(m => {
                 html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
@@ -531,13 +563,13 @@
                 loaded++;
             });
 
-            // === CATEGORY 5: INFORMATION FLOW ===
-            html += '<div class="category">INFORMATION FLOW</div>';
+            // === CATEGORY 5: BOND MARKETS ===
+            html += '<div class="category">BOND MARKETS</div>';
             const metrics5 = [
-                { label: 'Report Saturation', val: geoData.news_count, unit: ' c', thr: { danger: 5000, warn: 10000, watch: 15000 } },
-                { label: 'Propaganda Density', val: geoData.propaganda, unit: '%', thr: { watch: 70, warn: 85, danger: 95 } },
-                { label: 'Node Connectivity', val: geoData.connectivity, unit: ' r', thr: { danger: 0.4, warn: 0.6, watch: 0.75 } },
-                { label: 'Transmission Lag', val: geoData.transmission_lag, unit: ' ms', thr: { watch: 300, warn: 500, danger: 800 } }
+                { label: 'US 10Y Yield', val: econData.us_10y, unit: '%', thr: { watch: 4.5, warn: 5.0, danger: 5.5 } },
+                { label: 'US 2Y Yield', val: econData.us_2y, unit: '%', thr: { watch: 4.8, warn: 5.2, danger: 5.8 } },
+                { label: 'Yield Curve', val: econData.yield_curve, unit: '%', thr: { danger_neg: -0.5, watch: -0.2 } },
+                { label: 'Credit Spread', val: econData.credit_spread, unit: '%', thr: { watch: 1.5, warn: 2.0, danger: 3.0 } }
             ];
             metrics5.forEach(m => {
                 html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
@@ -545,13 +577,13 @@
                 loaded++;
             });
 
-            // === CATEGORY 6: CYBER SOVEREIGNTY ===
-            html += '<div class="category">CYBER SOVEREIGNTY</div>';
+            // === CATEGORY 6: ECONOMIC INDICATORS ===
+            html += '<div class="category">ECONOMIC INDICATORS</div>';
             const metrics6 = [
-                { label: 'Firewall Integrity', val: geoData.firewall, unit: '%', thr: { danger: 80, warn: 90, watch: 95 } },
-                { label: 'Intrusion Delta', val: geoData.intrusion, unit: ' n/s', thr: { watch: 1.5, warn: 3, danger: 6 } },
-                { label: 'Node Autonomy', val: geoData.autonomy, unit: ' idx', thr: { danger: 60, warn: 75, watch: 80 } },
-                { label: 'Encryption Health', val: geoData.encryption, unit: '%', thr: { danger: 95, warn: 99, watch: 99.5 } }
+                { label: 'Inflation Rate', val: econData.inflation_rate, unit: '%', thr: { watch: 3.5, warn: 4.5, danger: 6.0 } },
+                { label: 'Unemployment', val: econData.unemployment, unit: '%', thr: { watch: 4.5, warn: 5.5, danger: 7.0 } },
+                { label: 'GDP Growth', val: econData.gdp_growth, unit: '%', thr: { danger: 1.0, warn: 1.8, watch: 2.2 } },
+                { label: 'PMI Index', val: econData.pmi_index, unit: '', thr: { danger: 45, warn: 48, watch: 50 } }
             ];
             metrics6.forEach(m => {
                 html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
@@ -559,13 +591,13 @@
                 loaded++;
             });
 
-            // === CATEGORY 7: ENERGY FLUX ===
-            html += '<div class="category">ENERGY FLUX</div>';
+            // === CATEGORY 7: LIQUIDITY METRICS ===
+            html += '<div class="category">LIQUIDITY METRICS</div>';
             const metrics7 = [
-                { label: 'Grid Stability', val: geoData.grid_stability, unit: '%', thr: { danger: 90, warn: 95, watch: 97 } },
-                { label: 'Supply Variance', val: geoData.supply_variance, unit: ' Δ', thr: { watch: 5, warn: 8, danger: 12 } },
-                { label: 'Renewable Mix', val: geoData.renewable_mix, unit: '%', thr: { danger: 20, warn: 35, watch: 45 } },
-                { label: 'Storage Reserve', val: geoData.storage_reserve, unit: ' h', thr: { danger: 12, warn: 24, watch: 48 } }
+                { label: 'Fed Balance', val: econData.fed_balance, unit: 'T$', thr: { danger: 6.5, warn: 7.2, watch: 7.8 } },
+                { label: 'Reverse Repo', val: econData.reverse_repo, unit: 'T$', thr: { watch: 0.8, warn: 1.2, danger: 1.5 } },
+                { label: 'Money Supply', val: econData.money_supply, unit: '%', thr: { danger_neg: 0, watch: 1.5 } },
+                { label: 'Bank Reserves', val: econData.bank_reserves, unit: 'T$', thr: { danger: 2.5, warn: 3.0, watch: 3.5 } }
             ];
             metrics7.forEach(m => {
                 html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
@@ -573,13 +605,13 @@
                 loaded++;
             });
 
-            // === CATEGORY 8: DIPLOMATIC VELOCITY ===
-            html += '<div class="category">DIPLOMATIC VELOCITY</div>';
+            // === CATEGORY 8: MARKET SENTIMENT ===
+            html += '<div class="category">MARKET SENTIMENT</div>';
             const metrics8 = [
-                { label: 'Treaty Flux', val: geoData.treaty_flux, unit: ' n/m', thr: { danger: 2, warn: 5, watch: 10 } },
-                { label: 'Sanction Pressure', val: geoData.sanction_pressure, unit: ' σ', thr: { watch: 6, warn: 8, danger: 12 } },
-                { label: 'Alliance Strength', val: geoData.alliance_strength, unit: ' r', thr: { danger: 0.5, warn: 0.7, watch: 0.85 } },
-                { label: 'Embassy Activity', val: geoData.embassy_activity, unit: ' c', thr: { danger: 50, warn: 150, watch: 200 } }
+                { label: 'Fear & Greed', val: econData.fear_greed, unit: '', thr: { danger: 20, warn: 35, watch: 50 } },
+                { label: 'Put/Call Ratio', val: econData.put_call_ratio, unit: '', thr: { watch: 1.0, warn: 1.2, danger: 1.5 } },
+                { label: 'Margin Debt', val: econData.margin_debt, unit: 'B$', thr: { watch: 700, warn: 750, danger: 800 } },
+                { label: 'Retail Flow', val: econData.retail_flow, unit: 'B$', thr: { watch: 15, warn: 20, danger: 25 } }
             ];
             metrics8.forEach(m => {
                 html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
@@ -587,23 +619,30 @@
                 loaded++;
             });
 
-            // === CRYPTO BONUS ===
-            html += '<div class="category">CRYPTO MARKET</div>';
-            html += `<div class="row"><span class="label">BTC 24h Change</span><span class="val ${getColorClass(Math.abs(geoData.btc_change), { watch: 5, warn: 10, danger: 20 })}">${geoData.btc_change.toFixed(2)}%</span></div>`;
-            html += `<div class="row"><span class="label">ETH 24h Change</span><span class="val ${getColorClass(Math.abs(geoData.eth_change), { watch: 5, warn: 10, danger: 20 })}">${geoData.eth_change.toFixed(2)}%</span></div>`;
-            loaded += 2;
+            // === CATEGORY 9: VOLATILITY METRICS ===
+            html += '<div class="category">VOLATILITY METRICS</div>';
+            const metrics9 = [
+                { label: 'Realized Vol', val: econData.realized_vol, unit: '%', thr: { watch: 18, warn: 25, danger: 35 } },
+                { label: 'Implied Vol', val: econData.implied_vol, unit: '%', thr: { watch: 20, warn: 28, danger: 40 } },
+                { label: 'Vol Premium', val: econData.vol_premium, unit: '%', thr: { watch: 3, warn: 5, danger: 8 } }
+            ];
+            metrics9.forEach(m => {
+                html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
+                heatmapValues.push({ color: getColor(m.val, m.thr) });
+                loaded++;
+            });
 
             dataDiv.innerHTML = html || '<div>SCANNING...</div>';
             statusDiv.innerHTML = `LATEST SYNC: ${new Date().toLocaleTimeString()} • ${loaded} METRICS ACTIVE`;
             updateHeatmap();
         }
 
-        fetchGeoData();
-        setInterval(fetchGeoData, 15000); // Shorter interval for demo
+        fetchEconomicData();
+        setInterval(fetchEconomicData, 60000);
 
         function drawGraphHelper(title, history, mx, my, w, h, color, maxVal, unit) {
             ctx.save(); ctx.translate(mx, my);
-            ctx.strokeStyle = 'rgba(0, 150, 255, 0.1)'; ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(0, 255, 150, 0.1)'; ctx.lineWidth = 1;
             for (let i = 0; i <= 4; i++) {
                 let y = i * h / 4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
             }
@@ -627,241 +666,235 @@
             ctx.restore();
         }
 
-        function drawSystemTopology() {
-            const baseR = Math.min(canvas.width, canvas.height) * 0.22;
+        function drawEconomicRadar() {
             const cx = canvas.width / 2 + (canvas.width > 900 ? 100 : 0);
             const cy = canvas.height / 2;
+            const breath = Math.sin(t * 1.5) * 0.02;
+            const baseR = Math.min(canvas.width, canvas.height) * 0.3 * (1 + breath);
 
             ctx.save();
             ctx.translate(cx, cy);
 
-            // Financial Compass Style
-            const numTicks = 60;
-            const outerR = baseR * 1.4;
-
-            // Rotating Outer Dial
-            ctx.save();
-            ctx.rotate(t * 0.05); // Slow rotation
-
-            // Outer Ring
-            ctx.beginPath();
-            ctx.arc(0, 0, outerR, 0, Math.PI * 2);
-            ctx.strokeStyle = 'rgba(0, 170, 255, 0.3)';
-            ctx.lineWidth = 1;
-            ctx.stroke();
-
-            // Ticks
-            for (let i = 0; i < numTicks; i++) {
-                const angle = (i / numTicks) * Math.PI * 2;
-                const isMajor = i % 5 === 0;
-                const r1 = outerR - (isMajor ? 10 : 5);
-                const r2 = outerR;
-
+            // 1. MINIMALISTIC RINGS (No heavy gradients)
+            const rings = [0.25, 0.5, 0.75, 1.0];
+            rings.forEach(r => {
                 ctx.beginPath();
-                ctx.moveTo(Math.cos(angle) * r1, Math.sin(angle) * r1);
-                ctx.lineTo(Math.cos(angle) * r2, Math.sin(angle) * r2);
-                ctx.strokeStyle = isMajor ? 'rgba(0, 170, 255, 0.8)' : 'rgba(0, 170, 255, 0.4)';
-                ctx.lineWidth = isMajor ? 2 : 1;
+                ctx.arc(0, 0, baseR * r, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(0, 255, 170, ${r === 1.0 ? 0.4 : 0.1})`;
+                ctx.setLineDash(r === 1.0 ? [] : [2, 4]);
+                ctx.lineWidth = 1;
                 ctx.stroke();
-            }
-            ctx.restore();
+                ctx.setLineDash([]);
+            });
 
-            // Counter-rotating Inner Dial (Slower)
-            ctx.save();
-            ctx.rotate(-t * 0.03);
-            const innerR = baseR * 1.1;
-            ctx.beginPath();
-            ctx.arc(0, 0, innerR, 0, Math.PI * 2);
-            ctx.setLineDash([5, 5]);
-            ctx.strokeStyle = 'rgba(0, 255, 150, 0.3)';
-            ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.restore();
+            // 2. SECTOR ANALYTICS (Arcs representing sector groups)
+            const sectors = [
+                { name: 'MACRO', keys: ['sp500_change', 'vix_level', 'inflation_rate'], start: - Math.PI / 2 - 0.5 },
+                { name: 'CRYPTO', keys: ['btc_price', 'eth_price', 'btc_dominance'], start: 0.5 },
+                { name: 'COMMODITY', keys: ['gold_price', 'oil_price', 'silver_price'], start: 2.0 },
+                { name: 'FOREX', keys: ['usd_index', 'eur_usd', 'jpy_usd'], start: 3.5 }
+            ];
 
-            // "Ibigito" Metrics (Moving/Orbiting Metrics)
+            sectors.forEach(sector => {
+                let stress = 0;
+                sector.keys.forEach(k => {
+                    const s = getColorClass(econData[k], {});
+                    if (s === 'val-danger') stress += 2;
+                    else if (s === 'val-warn') stress += 1;
+                });
+
+                const arcStart = sector.start;
+                const arcEnd = sector.start + 1.0;
+                const arcR = baseR * 1.15;
+
+                // Active Arc
+                ctx.beginPath();
+                ctx.arc(0, 0, arcR, arcStart, arcEnd);
+                ctx.strokeStyle = stress > 1 ? '#ff4000' : (stress > 0 ? '#ffaa00' : '#00ffaa');
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                // Label
+                const mid = (arcStart + arcEnd) / 2;
+                const lx = Math.cos(mid) * (arcR + 20);
+                const ly = Math.sin(mid) * (arcR + 20);
+
+                ctx.fillStyle = ctx.strokeStyle;
+                ctx.font = 'bold 11px Courier New';
+                ctx.textAlign = 'center';
+                ctx.fillText(sector.name, lx, ly);
+
+                ctx.font = '9px Courier New';
+                ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                ctx.fillText(stress > 1 ? "ALERT" : "OK", lx, ly + 10);
+            });
+
+            // 3. THE POLYGON MAP (The Radar)
             const keys = [
-                { k: 'stability', l: 'STABILITY', max: 100, thr: { danger: 60, warn: 75, watch: 85 } },
-                { k: 'conflict_material', l: 'CONFLICT', max: 500, thr: { watch: 150, warn: 250, danger: 400 } },
-                { k: 'supply_tension', l: 'SUPPLY', max: 100, thr: { watch: 40, warn: 60, danger: 80 } },
-                { k: 'displacement', l: 'DISPLACE', max: 50, thr: { watch: 10, warn: 25, danger: 50 } },
-                { k: 'propaganda', l: 'PROPAGANDA', max: 100, thr: { watch: 70, warn: 85, danger: 95 } },
-                { k: 'firewall', l: 'FIREWALL', max: 100, thr: { danger: 80, warn: 90, watch: 95 } },
-                { k: 'grid_stability', l: 'GRID', max: 100, thr: { danger: 90, warn: 95, watch: 97 } },
-                { k: 'treaty_flux', l: 'TREATY', max: 20, thr: { danger: 2, warn: 5, watch: 10 } }
+                { k: 'sp500_change', l: 'SPX', max: 3, thr: { danger_neg: -3, watch: -1 } },
+                { k: 'vix_level', l: 'VIX', max: 40, thr: { watch: 20, warn: 30, danger: 40 } },
+                { k: 'inflation_rate', l: 'CPI', max: 8, thr: { watch: 3.5, warn: 4.5, danger: 6.0 } },
+                { k: 'yield_curve', l: 'YIELD', max: 1.5, thr: { danger_neg: -0.5, watch: -0.2 } },
+                { k: 'btc_price', l: 'BTC', max: 80000, thr: { danger: 30000, warn: 40000, watch: 50000 } },
+                { k: 'gold_price', l: 'GOLD', max: 2400, thr: { danger: 1800, warn: 1950, watch: 2100 } },
+                { k: 'oil_price', l: 'OIL', max: 100, thr: { watch: 80, warn: 90, danger: 100 } },
+                { k: 'usd_index', l: 'USD', max: 115, thr: { watch: 105, warn: 110, danger: 115 } }
             ];
 
             const step = (Math.PI * 2) / keys.length;
 
-            // Rotating metric labels and values
-            ctx.save();
-            ctx.rotate(t * 0.1); // Labels rotate with the system gently
-
-            keys.forEach((d, i) => {
-                const angle = i * step;
-                const rLabel = baseR * 1.25;
-                const x = Math.cos(angle) * rLabel;
-                const y = Math.sin(angle) * rLabel;
-
-                // Rotated Text aligned to center
-                ctx.save();
-                ctx.translate(x, y);
-                ctx.rotate(angle + Math.PI / 2); // Text faces outward or perpendicular
-
-                // Get Color
-                const val = parseFloat(geoData[d.k] || 0);
-                const color = getColorClass(val, d.thr) === 'val-safe' ? '#0af' : getColor(val, d.thr);
-
-                ctx.fillStyle = color;
-                ctx.font = 'bold 11px Courier New';
-                ctx.textAlign = 'center';
-                ctx.fillText(d.l, 0, 0);
-
-                // Value below label
-                ctx.font = '10px Courier New';
-                ctx.fillStyle = 'rgba(255,255,255,0.7)';
-                ctx.fillText(val.toFixed(1), 0, 12);
-
-                ctx.restore();
-            });
-            ctx.restore();
-
-            // Radar/Spider Chart (Pulsating and Smooth)
+            // Draw Filled Polygon
             ctx.beginPath();
             keys.forEach((d, i) => {
-                const angle = i * step + (t * 0.1); // Match rotation
-                let v = (geoData[d.k] || 0.1) / d.max;
-                v = Math.max(0.1, Math.min(1.0, v));
-                // Smooth fluctuation
-                v += Math.sin(t * 3 + i) * 0.05;
+                let v = Math.abs(parseFloat(econData[d.k] || 0)) / d.max;
+                v = Math.max(0.2, Math.min(1.0, v));
 
-                const rVal = v * baseR;
-                const x = Math.cos(angle) * rVal;
-                const y = Math.sin(angle) * rVal;
+                const a = i * step - Math.PI / 2;
+                const rVal = baseR * v;
+                const x = Math.cos(a) * rVal;
+                const y = Math.sin(a) * rVal;
 
-                i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
             });
             ctx.closePath();
-
-            ctx.fillStyle = 'rgba(0, 100, 255, 0.15)';
+            ctx.fillStyle = 'rgba(0, 255, 170, 0.2)';
             ctx.fill();
-            ctx.strokeStyle = '#0af';
+            ctx.strokeStyle = '#0fa';
             ctx.lineWidth = 1.5;
             ctx.stroke();
 
-            // Data Points on the Radar
+            // 4. ALERTS & DATA POINTS
             keys.forEach((d, i) => {
-                const angle = i * step + (t * 0.1);
-                let v = (geoData[d.k] || 0.1) / d.max;
-                v = Math.max(0.1, Math.min(1.0, v));
-                v += Math.sin(t * 3 + i) * 0.05;
+                let v = Math.abs(parseFloat(econData[d.k] || 0)) / d.max;
+                v = Math.max(0.2, Math.min(1.0, v));
 
-                const rVal = v * baseR;
-                const x = Math.cos(angle) * rVal;
-                const y = Math.sin(angle) * rVal;
+                const a = i * step - Math.PI / 2;
+                const rVal = baseR * v;
+                const x = Math.cos(a) * rVal;
+                const y = Math.sin(a) * rVal;
 
-                // Different Alert Style: Blinking Target Rectangles
-                const status = getColorClass(geoData[d.k], d.thr);
+                // Axis Line
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                const axisEnd = baseR * 1.0;
+                ctx.lineTo(Math.cos(a) * axisEnd, Math.sin(a) * axisEnd);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+                ctx.stroke();
+
+                // Check Alert Status
+                const valRaw = parseFloat(econData[d.k] || 0);
+                const status = getColorClass(valRaw, d.thr);
+
+                // Draw Point
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#000';
+                ctx.fill();
+
+                // Alert visualization
                 if (status !== 'val-safe') {
-                    const alertColor = getColor(geoData[d.k], d.thr);
-                    ctx.save();
-                    ctx.translate(x, y);
-                    // Blinking brackets
-                    const blink = Math.sin(t * 10) * 0.5 + 0.5;
-                    ctx.strokeStyle = `rgba(${status === 'val-danger' ? '255,0,0' : '255,140,0'}, ${blink})`;
-                    ctx.lineWidth = 2;
+                    const color = getColor(valRaw, d.thr);
+                    ctx.strokeStyle = color;
 
-                    const s = 6;
+                    // Pulsing Ring
+                    const pulse = Math.sin(t * 8) * 5 + 5;
                     ctx.beginPath();
-                    // [ ] Style brackets
-                    ctx.moveTo(-s, -s / 2); ctx.lineTo(-s, -s); ctx.lineTo(-s / 2, -s);
-                    ctx.moveTo(s, -s / 2); ctx.lineTo(s, -s); ctx.lineTo(s / 2, -s);
-                    ctx.moveTo(-s, s / 2); ctx.lineTo(-s, s); ctx.lineTo(-s / 2, s);
-                    ctx.moveTo(s, s / 2); ctx.lineTo(s, s); ctx.lineTo(s / 2, s);
+                    ctx.arc(x, y, 6 + pulse, 0, Math.PI * 2);
+                    ctx.strokeStyle = color;
+                    ctx.globalAlpha = 0.5;
                     ctx.stroke();
-                    ctx.restore();
+                    ctx.globalAlpha = 1.0;
+
+                    // Warning Icon
+                    ctx.fillStyle = color;
+                    ctx.fillText("!", x, y - 10);
                 } else {
-                    ctx.beginPath();
-                    ctx.arc(x, y, 2, 0, Math.PI * 2);
-                    ctx.fillStyle = '#0af';
-                    ctx.fill();
+                    ctx.strokeStyle = '#0fa';
                 }
+
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Label
+                const lx = Math.cos(a) * (baseR + 15); // Closer labels
+                const ly = Math.sin(a) * (baseR + 15);
+                ctx.textAlign = 'center';
+
+                // Metric Name
+                ctx.fillStyle = '#0fa';
+                ctx.font = 'bold 10px Courier New';
+                ctx.fillText(d.l, lx, ly);
+
+                // Value
+                const valStr = valRaw.toFixed(1);
+                ctx.fillStyle = '#fff';
+                ctx.font = '10px Courier New';
+                ctx.fillText(valStr, lx, ly + 10);
             });
 
-            // Center Compass Needle / Gyro
-            ctx.save();
-            ctx.rotate(t * 0.5); // Faster inner rotation
-            ctx.fillStyle = 'rgba(0, 50, 100, 0.5)';
+            // 5. CENTER STATUS
             ctx.beginPath();
-            ctx.moveTo(0, -10);
-            ctx.lineTo(5, 5);
-            ctx.lineTo(0, 10);
-            ctx.lineTo(-5, 5);
+            ctx.arc(0, 0, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff';
             ctx.fill();
-            ctx.restore();
 
-            // "Ibigito" / Financial Ticker running around the center
-            const tickerText = "BTC " + geoData.btc_change.toFixed(2) + "%  ETH " + geoData.eth_change.toFixed(2) + "%  GOLD -0.4%  VIX +1.2%  ";
-            ctx.save();
-            ctx.rotate(-t * 0.2);
-            ctx.font = '10px Courier New';
-            ctx.fillStyle = 'rgba(0, 255, 100, 0.6)';
-            ctx.textAlign = 'center';
-            for (let i = 0; i < 4; i++) {
-                ctx.rotate(Math.PI / 2);
-                ctx.fillText(tickerText, 0, baseR * 0.5);
-            }
-            ctx.restore();
+            // Subtle "Radar Scanner" effect
+            const scanA = (t * 1.5) % (Math.PI * 2);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, baseR, scanA, scanA + 0.2);
+            ctx.fillStyle = 'rgba(0, 255, 170, 0.05)';
+            ctx.fill();
 
             ctx.restore();
         }
 
         let t = 0;
         function loop() {
-            t += 0.01; // Slower time step for "плавний рух" (smooth movement)
-            ctx.fillStyle = 'rgba(0,0,0,0.1)'; // More trail for smoothness
+            t += 0.01;
+            ctx.fillStyle = 'rgba(0,0,0,0.1)';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
             stars.forEach(s => {
                 const tw = Math.sin(t * s.twinkle * 15 + s.x) * 0.2;
-                ctx.fillStyle = `rgba(180,220,255,${Math.max(0.1, s.baseAlpha + tw)})`;
+                ctx.fillStyle = `rgba(180,255,220,${Math.max(0.1, s.baseAlpha + tw)})`;
                 ctx.fillRect(s.x, s.y, s.size, s.size);
             });
 
             formulaObjs.forEach(f => {
                 f.alpha = Math.sin(t * 0.4 + f.phase) * 0.5 + 0.5;
-                ctx.fillStyle = `rgba(100,200,255,${f.alpha * 0.2})`;
+                ctx.fillStyle = `rgba(100,255,200,${f.alpha * 0.2})`;
                 ctx.font = '14px Courier New';
                 ctx.fillText(f.text, f.x + Math.sin(t * 0.5 + f.phase) * 30, f.y + Math.cos(t * 0.5 + f.phase) * 20);
             });
 
-            drawSystemTopology();
+            drawEconomicRadar();
 
             if (canvas.width > 1000) {
                 const w = 160, h = 60;
                 const x1 = canvas.width - 200;
                 const x2 = canvas.width - 400;
 
-                // Column 1 (right)
-                drawGraphHelper('STABILITY', histories.stability, x1, 80, w, h, '#0af', 100, '%');
-                drawGraphHelper('VOLATILITY', histories.volatility, x1, 160, w, h, '#f0f', 10, 'σ');
-                drawGraphHelper('PROPAGANDA', histories.propaganda, x1, 240, w, h, '#ff8c00', 100, '%');
-                drawGraphHelper('FIREWALL', histories.firewall, x1, 320, w, h, '#0f0', 100, '%');
+                drawGraphHelper('S&P500', histories.sp500, x1, 80, w, h, '#0fa', 5, '%');
+                drawGraphHelper('VIX', histories.vix, x1, 160, w, h, '#f0f', 50, '');
+                drawGraphHelper('INFLATION', histories.inflation, x1, 240, w, h, '#ff8c00', 8, '%');
+                drawGraphHelper('SENTIMENT', histories.sentiment, x1, 320, w, h, '#0f0', 100, '');
 
-                // Column 2 (middle-right)
-                drawGraphHelper('CONFLICT', histories.conflict, x2, 80, w, h, '#f80', 500, '');
-                drawGraphHelper('SUPPLY', histories.supply, x2, 160, w, h, '#0ff', 100, '%');
-                drawGraphHelper('DISPLACEMENT', histories.displacement, x2, 240, w, h, '#ffd700', 50, 'kd');
-                drawGraphHelper('GRID', histories.grid, x2, 320, w, h, '#0f0', 100, '%');
+                drawGraphHelper('BTC', histories.btc, x2, 80, w, h, '#f80', 100000, '$');
+                drawGraphHelper('GOLD', histories.gold, x2, 160, w, h, '#ffd700', 2500, '$');
+                drawGraphHelper('USD', histories.usd, x2, 240, w, h, '#0ff', 120, '');
+                drawGraphHelper('YIELD', histories.yield, x2, 320, w, h, '#0f0', 1, '%');
             }
 
-            // Connection Lines (Kept but smoothed)
+            // Subtle Background Network
+            const nodeCount = 10;
             const cx = canvas.width / 2 + (canvas.width > 900 ? 100 : 0);
             const cy = canvas.height / 2;
             const nodes = [];
 
-            // Generate simple background nodes
-            // ... (Keeping the loop for nodes logic from original but simplifying for performance)
-            const nodeCount = 12; // reduced count
             for (let i = 0; i < nodeCount; i++) {
                 const angle = (i / nodeCount) * Math.PI * 2 + t * 0.05;
                 const distance = 300;
@@ -873,23 +906,22 @@
             }
 
             nodes.forEach((node, i) => {
-                // connect to next
                 const next = nodes[(i + 1) % nodes.length];
                 ctx.beginPath();
                 ctx.moveTo(node.x, node.y);
                 ctx.lineTo(next.x, next.y);
-                ctx.strokeStyle = `rgba(0, 100, 200, ${0.05 * node.activity})`;
+                ctx.strokeStyle = `rgba(0, 255, 170, ${0.05 * node.activity})`;
                 ctx.stroke();
             });
 
-            // Phrases
+            // Economic phrases
             const phrases = [
-                { text: "хто така ця людина", x: 0.15, y: 0.25, phase: 0 },
-                { text: "клубок диких змій", x: 0.75, y: 0.35, phase: 1.5 },
-                { text: "які рідко бувають", x: 0.25, y: 0.65, phase: 3 },
-                { text: "спокійні разом", x: 0.85, y: 0.55, phase: 4.5 },
-                { text: "і ось вони розповзлись", x: 0.45, y: 0.15, phase: 6 },
-                { text: "в пошуках здобичі", x: 0.65, y: 0.75, phase: 7.5 }
+                { text: "ринки дихають", x: 0.15, y: 0.25, phase: 0 },
+                { text: "капітал тече", x: 0.75, y: 0.35, phase: 1.5 },
+                { text: "волатильність зростає", x: 0.25, y: 0.65, phase: 3 },
+                { text: "ліквідність змінюється", x: 0.85, y: 0.55, phase: 4.5 },
+                { text: "індекси коливаються", x: 0.45, y: 0.15, phase: 6 },
+                { text: "валюти рухаються", x: 0.65, y: 0.75, phase: 7.5 }
             ];
 
             const phraseDuration = 9;
@@ -910,11 +942,11 @@
 
                 if (phraseAlpha > 0.01) {
                     ctx.save();
-                    ctx.fillStyle = `rgba(100, 200, 255, ${phraseAlpha * 0.25})`;
+                    ctx.fillStyle = `rgba(100, 255, 200, ${phraseAlpha * 0.25})`;
                     ctx.font = canvas.width < 768 ? '11px Courier New' : '13px Courier New';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
-                    ctx.shadowColor = `rgba(0, 170, 255, ${phraseAlpha * 0.4})`;
+                    ctx.shadowColor = `rgba(0, 255, 170, ${phraseAlpha * 0.4})`;
                     ctx.shadowBlur = 10;
                     const px = phrase.x * canvas.width;
                     const py = phrase.y * canvas.height;
