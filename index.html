@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>ECONOMIC RADAR · GLOBAL MARKETS · ARCHIVE 2026</title>
+    <title>ECONOMIC.RADAR · GLOBAL MARKETS · REAL-TIME</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <style>
         html,
@@ -44,7 +44,7 @@
             top: 16px;
             left: 16px;
             font-size: 13px;
-            opacity: 0.8;
+            opacity: 0.85;
             letter-spacing: 1px;
             text-shadow: 0 0 5px rgba(0, 255, 170, 0.5);
             font-weight: bold;
@@ -65,7 +65,24 @@
             left: 16px;
             font-size: 11px;
             color: #0f0;
-            opacity: 0.7;
+            opacity: 0.75;
+        }
+
+        #banner {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            color: #ff8c00;
+            background: rgba(30, 15, 0, 0.85);
+            border: 1px solid rgba(255, 140, 0, 0.5);
+            padding: 5px 14px;
+            border-radius: 3px;
+            display: none;
+            max-width: 90%;
+            text-align: center;
+            letter-spacing: 0.5px;
         }
 
         #data-main {
@@ -73,7 +90,7 @@
             top: 80px;
             left: 16px;
             bottom: 20px;
-            width: 420px;
+            width: 440px;
             font-size: 11px;
             line-height: 1.1;
             letter-spacing: -0.2px;
@@ -88,7 +105,7 @@
         #heatmap {
             position: absolute;
             top: 80px;
-            right: 650px;
+            right: 640px;
             display: grid;
             grid-template-columns: repeat(7, 14px);
             gap: 2px;
@@ -109,10 +126,65 @@
             bottom: 16px;
             right: 16px;
             font-size: 11px;
-            opacity: 0.5;
+            opacity: 0.6;
             color: #6fc;
             text-align: right;
             line-height: 1.3;
+        }
+
+        #sources-panel {
+            position: absolute;
+            right: 16px;
+            bottom: 70px;
+            width: 300px;
+            font-size: 10px;
+            line-height: 1.35;
+            color: #6fc;
+            background: rgba(0, 10, 18, 0.72);
+            border: 1px solid rgba(0, 255, 170, 0.18);
+            border-radius: 4px;
+            padding: 8px 10px;
+            opacity: 0.95;
+        }
+
+        #sources-panel .sp-title {
+            color: #0fa;
+            font-weight: bold;
+            font-size: 11px;
+            letter-spacing: 1px;
+            border-bottom: 1px solid #046644;
+            padding-bottom: 3px;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .src-row {
+            display: flex;
+            justify-content: space-between;
+            white-space: pre;
+            opacity: 0.9;
+        }
+
+        .src-ok {
+            color: #0f0;
+        }
+
+        .src-fail {
+            color: #f00;
+        }
+
+        .src-old {
+            color: #ffd700;
+        }
+
+        .src-idle {
+            color: #446;
+        }
+
+        .src-via {
+            color: #457;
+            font-size: 9px;
         }
 
         .category {
@@ -125,6 +197,14 @@
             text-transform: uppercase;
         }
 
+        .category .cat-src {
+            float: right;
+            font-size: 9px;
+            font-weight: normal;
+            color: #457;
+            letter-spacing: 0;
+        }
+
         .row {
             white-space: pre;
             opacity: 0.9;
@@ -135,6 +215,11 @@
 
         .label {
             color: #6fc;
+        }
+
+        .label .note {
+            color: #345;
+            font-size: 9px;
         }
 
         .val {
@@ -158,6 +243,32 @@
             color: #f00;
         }
 
+        .val-nodata {
+            color: #334455;
+            font-weight: normal;
+        }
+
+        .val .age {
+            color: #345;
+            font-size: 9px;
+            font-weight: normal;
+        }
+
+        .val .srcb {
+            color: #356;
+            font-size: 9px;
+            font-weight: normal;
+        }
+
+        #footer-note {
+            margin-top: 14px;
+            font-size: 9px;
+            color: #345;
+            line-height: 1.4;
+            border-top: 1px dashed #123;
+            padding-top: 6px;
+        }
+
         ::-webkit-scrollbar {
             width: 6px;
         }
@@ -171,17 +282,15 @@
         }
 
         /* Mobile Responsiveness */
-        @media screen and (max-width: 1200px) {
-            #heatmap {
-                right: 20px;
-                top: auto;
-                bottom: 120px;
-                grid-template-columns: repeat(6, 12px);
+        @media screen and (max-width: 1400px) {
+            #sources-panel {
+                width: 240px;
             }
 
-            .heatcell {
-                width: 12px;
-                height: 12px;
+            #heatmap {
+                right: 330px;
+                top: auto;
+                bottom: 20px;
             }
         }
 
@@ -204,6 +313,11 @@
                 left: 10px;
             }
 
+            #banner {
+                font-size: 9px;
+                top: 6px;
+            }
+
             #data-main {
                 top: 60px;
                 left: 10px;
@@ -213,12 +327,17 @@
                 bottom: 180px;
             }
 
+            #sources-panel {
+                display: none;
+            }
+
             #heatmap {
                 position: fixed;
                 bottom: 80px;
                 left: 50%;
                 transform: translateX(-50%);
                 right: auto;
+                top: auto;
                 grid-template-columns: repeat(7, 10px);
             }
 
@@ -280,146 +399,873 @@
     <canvas id="c"></canvas>
 
     <div id="ui-layer">
-        <div id="hud">ECONOMIC.ibonarium.situation.monitor</div>
-        <div id="hud-sub">global markets · financial flows · project 2026</div>
+        <div id="hud">ECONOMIC.RADAR</div>
+        <div id="hud-sub">global markets · official sources only · 0 fake values</div>
         <div id="status">ініціалізація...</div>
+        <div id="banner"></div>
 
         <div id="heatmap"></div>
 
         <div id="data-main" class="interactive"></div>
+
+        <div id="sources-panel" class="interactive">
+            <div class="sp-title"><span>DATA SOURCES</span><span id="sp-summary">—</span></div>
+            <div id="sp-rows">сканування...</div>
+        </div>
+
         <div id="clock">—</div>
     </div>
 
     <script>
-        const canvas = document.getElementById('c');
-        const ctx = canvas.getContext('2d');
-        const dataDiv = document.getElementById('data-main');
-        const statusDiv = document.getElementById('status');
-        const clockDiv = document.getElementById('clock');
-        const heatmapDiv = document.getElementById('heatmap');
-
-        function resize() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-        }
-        window.addEventListener('resize', resize);
-        resize();
-
-        const startTime = Date.now();
-        function formatRelativeTime(ms) {
-            const s = Math.floor(ms / 1000);
-            if (s < 60) return `+${s}s`;
-            const m = Math.floor(s / 60); const sec = s % 60;
-            if (m < 60) return `+${m}m ${sec}s`;
-            const h = Math.floor(m / 60); const min = m % 60;
-            return `+${h}h ${min}m`;
-        }
-        function updateClock() {
-            const now = new Date();
-            clockDiv.innerHTML = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}<br>${formatRelativeTime(Date.now() - startTime)}`;
-        }
-        setInterval(updateClock, 1000); updateClock();
-
-        const proxy = 'https://corsproxy.io/?';
-
-        let econData = {
-            // Market Indices
-            sp500_change: 0,
-            nasdaq_change: 0,
-            dow_change: 0,
-            vix_level: 15.2,
-            // Currency Markets
-            usd_index: 103.5,
-            eur_usd: 1.08,
-            gbp_usd: 1.27,
-            jpy_usd: 148.5,
-            // Crypto Markets
-            btc_price: 0,
-            eth_price: 0,
-            btc_dominance: 52.3,
-            crypto_mcap: 2.1,
-            // Commodities
-            gold_price: 2045,
-            oil_price: 78.5,
-            silver_price: 24.3,
-            copper_price: 3.85,
-            // Bond Markets
-            us_10y: 4.25,
-            us_2y: 4.65,
-            yield_curve: -0.40,
-            credit_spread: 1.25,
-            // Economic Indicators
-            inflation_rate: 3.2,
-            unemployment: 3.8,
-            gdp_growth: 2.4,
-            pmi_index: 52.1,
-            // Liquidity Metrics
-            fed_balance: 7.8,
-            reverse_repo: 0.65,
-            money_supply: 2.1,
-            bank_reserves: 3.4,
-            // Market Sentiment
-            fear_greed: 58,
-            put_call_ratio: 0.92,
-            margin_debt: 685,
-            retail_flow: 12.5,
-            // Volatility Metrics
-            realized_vol: 14.2,
-            implied_vol: 16.8,
-            vol_premium: 2.6,
-            skew_index: 125
+        /* ============================================================
+           CONFIG — все налаштування в одному місці
+           ============================================================ */
+        const CONFIG = {
+            REFRESH_LIVE_MS: 60000,      // живі ринки (крипта, індекси, форекс, сировина)
+            REFRESH_MACRO_MS: 600000,    // офіційна макростатистика (BEA, H41/H6, CBOE)
+            REFRESH_SLOW_MS: 180000,     // повільні спроби FRED-фолбеків
+            FETCH_TIMEOUT: 12000,
+            MAX_PROXY_TRIES: 3,
+            WAVE_STAGGER: 650,
+            // Для статичного розгортання (GitHub Pages): безкоштовний ключ corsproxy.io
+            // https://console.corsproxy.io/ — в прев'ю працює серверний проксі, ключ не потрібен.
+            CORSPROXY_KEY: '',
+            CUSTOM_PROXY: ''
         };
 
-        const HISTORY_LIMIT = 50;
-        let histories = {
-            sp500: [], nasdaq: [], vix: [], usd: [],
-            btc: [], gold: [], oil: [], yield: [],
-            inflation: [], sentiment: [], vol: [], liquidity: []
+        /* ============================================================
+           СЕРВЕРНИЙ ШАР — same-origin /api/* (найнадійніший канал).
+           У прев'ю сервер стоїть поруч; на GitHub Pages його немає —
+           тоді /api/* відповість 404 і система чесно відкотиться
+           на пул зовнішніх проксі + прямі CORS-джерела.
+           ============================================================ */
+        let SRV_OK = null; // null = ще не перевірено
+
+        async function srvAPI(path) {
+            try {
+                const r = await fetchTimeout(path, CONFIG.FETCH_TIMEOUT);
+                if (r.status === 404) { SRV_OK = false; return null; }
+                const j = await r.json();
+                if (SRV_OK === null) SRV_OK = true;
+                return (j && j.ok) ? j.data : null;
+            } catch (e) {
+                if (SRV_OK === null) SRV_OK = false;
+                return null;
+            }
+        }
+
+        // raw-текст через серверний проксі (не JSON!)
+        async function srvProxy(url, kind) {
+            try {
+                const r = await fetchTimeout('/api/proxy?url=' + encodeURIComponent(url), CONFIG.FETCH_TIMEOUT);
+                if (r.status === 404) { SRV_OK = false; return null; }
+                if (!r.ok) return null; // сервер живий, але upstream не пройшов
+                if (SRV_OK === null) SRV_OK = true;
+                const txt = await r.text();
+                return parseAs(txt, kind);
+            } catch (e) {
+                if (SRV_OK === null) SRV_OK = false;
+                return null;
+            }
+        }
+
+        /* ============================================================
+           ПУЛ ЗОВНІШНІХ ПРОКСІ (fallback для статичного хостингу)
+           ============================================================ */
+        const PROXIES = [
+            {
+                id: 'allorigins-raw', name: 'allorigins/raw',
+                build: u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+                ok: 0, fail: 0, lat: null, lastOk: null
+            },
+            {
+                id: 'codetabs', name: 'codetabs',
+                build: u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u),
+                ok: 0, fail: 0, lat: null, lastOk: null
+            },
+            {
+                id: 'corsproxy', name: 'corsproxy.io',
+                build: u => 'https://corsproxy.io/?url=' + encodeURIComponent(u) + (CONFIG.CORSPROXY_KEY ? '&key=' + CONFIG.CORSPROXY_KEY : ''),
+                ok: 0, fail: 0, lat: null, lastOk: null
+            },
+            {
+                id: 'workers', name: 'cors.workers.dev',
+                build: u => 'https://test.cors.workers.dev/?' + u,
+                ok: 0, fail: 0, lat: null, lastOk: null
+            },
+            {
+                id: 'cors-eu', name: 'cors.eu.org',
+                build: u => 'https://cors.eu.org/' + u,
+                ok: 0, fail: 0, lat: null, lastOk: null
+            },
+            {
+                id: 'allorigins-get', name: 'allorigins/get',
+                build: u => 'https://api.allorigins.win/get?url=' + encodeURIComponent(u),
+                unwrap: txt => { try { const j = JSON.parse(txt); return (j && typeof j.contents === 'string') ? j.contents : null; } catch (e) { return null; } },
+                ok: 0, fail: 0, lat: null, lastOk: null
+            }
+        ];
+        if (CONFIG.CUSTOM_PROXY) {
+            PROXIES.unshift({ id: 'custom', name: 'custom proxy', build: u => CONFIG.CUSTOM_PROXY + encodeURIComponent(u), ok: 0, fail: 0, lat: null, lastOk: null });
+        }
+
+        // Хости, що самі віддають CORS-заголовок → напряму, без проксі
+        const DIRECT_HOSTS = [
+            'api.coingecko.com', 'api.binance.com', 'api.exchange.coinbase.com',
+            'api.alternative.me', 'bank.gov.ua', 'open.er-api.com', 'api.frankfurter.dev'
+        ];
+        const hostOf = u => { try { return new URL(u).host; } catch (e) { return ''; } };
+
+        /* ============================================================
+           РЕЄСТР ДЖЕРЕЛ
+           ============================================================ */
+        const SOURCES = {
+            coingecko: { name: 'CoinGecko', via: 'direct', status: 'idle', last: null, err: 0 },
+            binance: { name: 'Binance', via: 'direct', status: 'idle', last: null, err: 0 },
+            coinbase: { name: 'Coinbase', via: 'direct', status: 'idle', last: null, err: 0 },
+            fng: { name: 'alternative.me', via: 'direct', status: 'idle', last: null, err: 0 },
+            nbu: { name: 'НБУ (bank.gov.ua)', via: 'direct', status: 'idle', last: null, err: 0 },
+            yahoo: { name: 'Yahoo Finance', via: 'srv/proxy', status: 'idle', last: null, err: 0 },
+            fed: { name: 'ФРС H.4.1 / H.6', via: 'server', status: 'idle', last: null, err: 0 },
+            nyfed: { name: 'ФРБ Нью-Йорка (EFFR)', via: 'server', status: 'idle', last: null, err: 0 },
+            cboe: { name: 'CBOE (Put/Call)', via: 'server', status: 'idle', last: null, err: 0 },
+            bea: { name: 'BEA (GDP, PCE)', via: 'srv/proxy', status: 'idle', last: null, err: 0 },
+            h15: { name: 'ФРС H.15 (доходності)', via: 'srv/proxy', status: 'idle', last: null, err: 0 },
+            fred: { name: 'FRED (фолбек)', via: 'srv/proxy', status: 'idle', last: null, err: 0 }
         };
 
-        let heatmapValues = [];
-        let alerts = [];
+        /* ============================================================
+           Стан метрик. НІЯКИХ заглушок: немає даних → NO DATA.
+           ============================================================ */
+        const M = {};
 
-        const stars = [];
-        for (let i = 0; i < 400; i++) stars.push({
-            x: Math.random() * canvas.width,
-            y: Math.random() * canvas.height,
-            size: Math.random() * 1.5 + 0.5,
-            baseAlpha: Math.random() * 0.5 + 0.2,
-            twinkle: Math.random() * 0.02 + 0.005
-        });
+        /* ============================================================
+           FETCH ENGINE: server-proxy → direct → зовнішній пул
+           ============================================================ */
+        const sticky = {};
+        function proxyScore(p) {
+            const total = p.ok + p.fail;
+            return total === 0 ? 0.5 : p.ok / total;
+        }
+        function orderedProxies(host) {
+            const list = PROXIES.slice();
+            list.sort((a, b) => {
+                if (sticky[host] === a.id) return -1;
+                if (sticky[host] === b.id) return 1;
+                const d = proxyScore(b) - proxyScore(a);
+                if (d !== 0) return d;
+                const la = a.lat === null ? 9999 : a.lat, lb = b.lat === null ? 9999 : b.lat;
+                return la - lb;
+            });
+            return list;
+        }
+        function fetchTimeout(url, ms) {
+            const ctl = new AbortController();
+            const t = setTimeout(() => ctl.abort(), ms);
+            return fetch(url, { signal: ctl.signal, cache: 'no-store', headers: { 'Accept': '*/*' } })
+                .finally(() => clearTimeout(t));
+        }
+        function parseAs(txt, kind) {
+            if (txt === null || txt === undefined) return null;
+            txt = String(txt).replace(/^\uFEFF/, '').trim();
+            if (!txt) return null;
+            if (kind === 'json') { try { return JSON.parse(txt); } catch (e) { return null; } }
+            if (kind === 'csv') {
+                if (txt.length < 5 || /<(!doctype|html)/i.test(txt.slice(0, 200))) return null;
+                return txt;
+            }
+            return txt;
+        }
 
-        const formulas = ["ΔP = μΔt + σΔW", "E[R] = Rf + β(Rm - Rf)", "σ² = Σ(xi - μ)²/n", "PV = FV/(1+r)ⁿ", "MARKET_SYNC"];
-        const formulaObjs = formulas.map(f => ({
-            text: f, x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
-            alpha: 0, phase: Math.random() * 6.28
-        }));
+        // Головний фетч: 1) серверний проксі (якщо є) 2) прямий CORS 3) зовнішній пул
+        async function smartFetch(url, kind, opts) {
+            kind = kind || 'json';
+            opts = opts || {};
+            const host = hostOf(url);
 
-        function getColorClass(value, thresholds) {
-            if (value === '--' || value === null || value === undefined) return 'val-safe';
-            let v = parseFloat(value);
-            if (isNaN(v)) return 'val-safe';
-            if (thresholds.danger !== undefined && v >= thresholds.danger) return 'val-danger';
-            if (thresholds.warn !== undefined && v >= thresholds.warn) return 'val-warn';
-            if (thresholds.watch !== undefined && v >= thresholds.watch) return 'val-watch';
-            if (thresholds.danger_neg !== undefined && v <= thresholds.danger_neg) return 'val-danger';
+            // 1. серверний /api/proxy — для хостів без CORS
+            if (SRV_OK !== false && !DIRECT_HOSTS.includes(host)) {
+                const data = await srvProxy(url, kind);
+                if (data !== null) return { data: data, via: 'server' };
+                if (SRV_OK === true) {
+                    // сервер живий, але цей URL не пройшов — зовнішні проксі не допоможуть
+                    return null;
+                }
+            }
+
+            // 2. прямий запит (CORS-хости)
+            if (DIRECT_HOSTS.includes(host)) {
+                try {
+                    const r = await fetchTimeout(url, CONFIG.FETCH_TIMEOUT);
+                    if (r.ok) {
+                        let txt = await r.text();
+                        const data = parseAs(txt, kind);
+                        if (data !== null) return { data: data, via: 'direct' };
+                    }
+                } catch (e) { /* → пул проксі (якщо дозволено) */ }
+                if (opts.pool === false) return null; // CORS-джерело не врятують зовнішні проксі
+            }
+
+            // 3. зовнішній пул проксі (статичний хостинг)
+            const chain = orderedProxies(host).slice(0, CONFIG.MAX_PROXY_TRIES);
+            for (const p of chain) {
+                const t0 = performance.now();
+                try {
+                    const r = await fetchTimeout(p.build(url), CONFIG.FETCH_TIMEOUT);
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    let txt = await r.text();
+                    if (p.unwrap) txt = p.unwrap(txt);
+                    const data = parseAs(txt, kind);
+                    if (data === null) throw new Error('parse');
+                    p.ok++; p.lastOk = Date.now();
+                    p.lat = p.lat === null ? (performance.now() - t0) : Math.round(p.lat * 0.7 + (performance.now() - t0) * 0.3);
+                    sticky[host] = p.id;
+                    return { data: data, via: p.id };
+                } catch (e) { p.fail++; }
+            }
+            return null;
+        }
+
+        /* ============================================================
+           ПАРСЕРИ
+           ============================================================ */
+        function yahooChart(sym, range) {
+            return 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) +
+                '?range=' + (range || '1d') + '&interval=1d';
+        }
+        function parseYahoo(json) {
+            try {
+                const res = json.chart.result[0];
+                const m = res.meta;
+                const price = m.regularMarketPrice;
+                const prev = m.chartPreviousClose || m.previousClose || price;
+                return {
+                    price: price,
+                    chg: ((price - prev) / prev) * 100,
+                    closes: (res.indicators.quote[0].close || []).filter(x => x !== null && x !== undefined && !isNaN(x)),
+                    ts: m.regularMarketTime ? m.regularMarketTime * 1000 : Date.now()
+                };
+            } catch (e) { return null; }
+        }
+
+        // DBnomics CSV: "period,value"
+        function csvSeries(text) {
+            const rows = String(text).trim().split('\n').slice(1)
+                .map(r => r.split(','))
+                .filter(p => p.length >= 2 && p[1].trim() !== '' && p[1].trim() !== '.')
+                .map(p => ({ date: p[0].trim(), v: parseFloat(p[1]) }));
+            return rows;
+        }
+        function lastOf(rows) { return rows.length ? rows[rows.length - 1] : null; }
+
+        function fredLast(csv) {
+            const rows = csv.trim().split('\n').slice(1);
+            for (let i = rows.length - 1; i >= 0; i--) {
+                const parts = rows[i].split(',');
+                if (parts.length >= 2 && parts[1].trim() !== '' && parts[1].trim() !== '.') {
+                    return { date: parts[0].trim(), v: parseFloat(parts[1]) };
+                }
+            }
+            return null;
+        }
+        function fredYoY(csv) {
+            const rows = csv.trim().split('\n').slice(1)
+                .map(r => r.split(','))
+                .filter(p => p.length >= 2 && p[1].trim() !== '' && p[1].trim() !== '.')
+                .map(p => ({ date: p[0].trim(), v: parseFloat(p[1]) }))
+                .sort((a, b) => a.date < b.date ? -1 : 1);
+            if (rows.length < 2) return null;
+            const last = rows[rows.length - 1];
+            const lastDate = new Date(last.date);
+            let base = null;
+            for (let i = rows.length - 2; i >= 0; i--) {
+                const d = new Date(rows[i].date);
+                const months = (lastDate.getFullYear() - d.getFullYear()) * 12 + (lastDate.getMonth() - d.getMonth());
+                if (months >= 11 && months <= 13) { base = rows[i]; break; }
+            }
+            if (!base || !base.v) return null;
+            return { date: last.date, v: (last.v / base.v - 1) * 100 };
+        }
+
+        /* PCE YoY з квартальних SAAR: конвертуємо SAAR у квартальний темп і компаундуємо 4 квартали (методологія BEA) */
+        function pceYoYFromQ(rows) {
+            const vals = rows.filter(x => x.v !== null && !isNaN(x.v)).slice(-4);
+            if (vals.length < 4) return null;
+            let prod = 1;
+            vals.forEach(x => { prod *= Math.pow(1 + x.v / 100, 0.25); });
+            return { date: vals[vals.length - 1].date, v: parseFloat(((prod - 1) * 100).toFixed(1)) };
+        }
+
+        /* Реалізована волатильність σ(log-ret) × √252 */
+        function realizedVol(closes) {
+            if (!closes || closes.length < 15) return null;
+            const rets = [];
+            for (let i = closes.length - 22; i < closes.length; i++) {
+                if (i < 1) continue;
+                if (closes[i - 1] > 0 && closes[i] > 0) rets.push(Math.log(closes[i] / closes[i - 1]));
+            }
+            if (rets.length < 10) return null;
+            const mu = rets.reduce((a, b) => a + b, 0) / rets.length;
+            const varr = rets.reduce((a, r) => a + (r - mu) * (r - mu), 0) / (rets.length - 1);
+            return Math.sqrt(varr) * Math.sqrt(252) * 100;
+        }
+
+        /* ============================================================
+           МЕТРИКИ: пороги (обидва напрями) + джерела
+           ============================================================ */
+        const SRC_BADGE = { coingecko: 'CG', binance: 'BIN', coinbase: 'CB', fng: 'FNG', nbu: 'НБУ', yahoo: 'YF', fred: 'FRED', fed: 'H41/6', nyfed: 'NYFED', cboe: 'CBOE', bea: 'BEA', h15: 'H15', calc: 'CALC', erapi: 'ER-API', frankfurter: 'ECB' };
+
+        function getColorClass(v, thr) {
+            if (v === null || v === undefined || isNaN(parseFloat(v))) return 'val-nodata';
+            const x = parseFloat(v);
+            const t = thr || {};
+            if (t.danger !== undefined && x >= t.danger) return 'val-danger';
+            if (t.warn !== undefined && x >= t.warn) return 'val-warn';
+            if (t.watch !== undefined && x >= t.watch) return 'val-watch';
+            if (t.danger_neg !== undefined && x <= t.danger_neg) return 'val-danger';
+            if (t.warn_neg !== undefined && x <= t.warn_neg) return 'val-warn';
+            if (t.watch_neg !== undefined && x <= t.watch_neg) return 'val-watch';
             return 'val-safe';
         }
-
-        function getColor(value, thresholds) {
-            const cls = getColorClass(value, thresholds);
-            switch (cls) {
-                case 'val-safe': return '#0f0';
-                case 'val-watch': return '#ffd700';
-                case 'val-warn': return '#ff8c00';
+        function getColor(v, thr) {
+            switch (getColorClass(v, thr)) {
                 case 'val-danger': return '#f00';
+                case 'val-warn': return '#ff8c00';
+                case 'val-watch': return '#ffd700';
+                case 'val-nodata': return '#1a2430';
                 default: return '#0f0';
             }
         }
 
+        const CATEGORIES = [
+            {
+                title: 'MARKET INDICES', srcNote: 'Yahoo Finance · live',
+                rows: [
+                    { key: 'sp500_chg', label: 'S&P 500 Δ', unit: '%', d: 2, thr: { danger_neg: -3, warn_neg: -2, watch_neg: -1 } },
+                    { key: 'nasdaq_chg', label: 'NASDAQ Δ', unit: '%', d: 2, thr: { danger_neg: -4, warn_neg: -2.5, watch_neg: -1.5 } },
+                    { key: 'dow_chg', label: 'DOW Δ', unit: '%', d: 2, thr: { danger_neg: -2.5, warn_neg: -1.8, watch_neg: -1 } },
+                    { key: 'vix', label: 'VIX', unit: '', d: 1, thr: { danger: 40, warn: 30, watch: 20 } }
+                ]
+            },
+            {
+                title: 'FOREX · ВАЛЮТИ', srcNote: 'Yahoo · ECB · НБУ',
+                rows: [
+                    { key: 'usd_index', label: 'USD Index (DXY)', unit: '', d: 2, thr: { danger: 115, warn: 110, watch: 106 } },
+                    { key: 'eur_usd', label: 'EUR/USD', unit: '', d: 4, thr: { danger_neg: 1.00, warn_neg: 1.04, watch_neg: 1.07 } },
+                    { key: 'gbp_usd', label: 'GBP/USD', unit: '', d: 4, thr: { danger_neg: 1.16, warn_neg: 1.20, watch_neg: 1.24 } },
+                    { key: 'usd_jpy', label: 'USD/JPY', unit: '', d: 2, thr: { danger: 160, warn: 155, watch: 148 } },
+                    { key: 'usd_uah', label: 'USD/UAH (НБУ)', unit: ' ₴', d: 4, thr: { danger: 50, warn: 47, watch: 45 } },
+                    { key: 'eur_uah', label: 'EUR/UAH (НБУ)', unit: ' ₴', d: 4, thr: { danger: 55, warn: 51, watch: 49 } }
+                ]
+            },
+            {
+                title: 'CRYPTO MARKETS', srcNote: 'CoinGecko → Binance → Coinbase',
+                rows: [
+                    { key: 'btc_price', label: 'BTC', unit: ' $', d: 0, thr: { danger_neg: 25000, warn_neg: 32000, watch_neg: 40000 } },
+                    { key: 'btc_chg', label: 'BTC 24h Δ', unit: '%', d: 2, thr: { danger_neg: -15, warn_neg: -10, watch_neg: -5 } },
+                    { key: 'eth_price', label: 'ETH', unit: ' $', d: 0, thr: { danger_neg: 900, warn_neg: 1200, watch_neg: 1600 } },
+                    { key: 'btc_dom', label: 'BTC Dominance', unit: '%', d: 1, thr: { danger: 68, warn: 63, watch: 58 } },
+                    { key: 'crypto_mcap', label: 'Crypto Market Cap', unit: ' T$', d: 2, thr: { danger_neg: 1.2, warn_neg: 1.6, watch_neg: 2.0 } }
+                ]
+            },
+            {
+                title: 'COMMODITIES', srcNote: "Yahoo · ф'ючерси",
+                rows: [
+                    { key: 'gold', label: 'Gold (COMEX)', unit: ' $', d: 1, thr: { danger_neg: 1800, warn_neg: 2000, watch_neg: 2200 } },
+                    { key: 'oil', label: 'Oil WTI', unit: ' $', d: 2, thr: { danger: 120, warn: 100, watch: 88, danger_neg: 45, warn_neg: 55 } },
+                    { key: 'silver', label: 'Silver', unit: ' $', d: 2, thr: { danger_neg: 20, warn_neg: 24, watch_neg: 28 } },
+                    { key: 'copper', label: 'Copper', unit: ' $', d: 3, thr: { danger_neg: 3.2, warn_neg: 3.7, watch_neg: 4.0 } }
+                ]
+            },
+            {
+                title: 'BOND MARKETS', srcNote: 'Yahoo live · H.15 офіційний',
+                rows: [
+                    { key: 'us_10y', label: 'US 10Y Yield', unit: '%', d: 2, thr: { danger: 5.5, warn: 5.0, watch: 4.6 } },
+                    { key: 'us_2y', label: 'US 2Y Yield', unit: '%', d: 2, thr: { danger: 5.3, warn: 4.9, watch: 4.5 } },
+                    { key: 'yield_curve', label: 'Yield Curve 10Y−2Y', unit: '%', d: 2, thr: { danger_neg: -0.5, warn_neg: -0.25, watch_neg: -0.1 } },
+                    { key: 'credit_spread', label: 'HY Credit Spread', unit: '%', d: 2, thr: { danger: 6.0, warn: 4.5, watch: 3.5 } }
+                ]
+            },
+            {
+                title: 'MACRO INDICATORS', srcNote: 'BEA · NY Fed · FRED',
+                rows: [
+                    { key: 'inflation', label: 'Inflation YoY (PCE)', unit: '%', d: 1, thr: { danger: 6.0, warn: 4.5, watch: 3.5 } },
+                    { key: 'unemployment', label: 'Unemployment', unit: '%', d: 1, thr: { danger: 7.0, warn: 5.5, watch: 4.5 } },
+                    { key: 'gdp_growth', label: 'Real GDP Growth', unit: '%', d: 1, thr: { danger_neg: 0, warn_neg: 1.0, watch_neg: 1.8 } },
+                    { key: 'fed_funds', label: 'Fed Funds (EFFR)', unit: '%', d: 2, thr: { danger: 6.5, warn: 5.5, watch: 5.0, warn_neg: 2.0, danger_neg: 1.0 } }
+                ]
+            },
+            {
+                title: 'LIQUIDITY METRICS', srcNote: 'ФРС H.4.1 / H.6 · розрахунки',
+                rows: [
+                    { key: 'fed_balance', label: 'Fed Balance Sheet', unit: ' T$', d: 2, thr: { danger_neg: 5.5, watch_neg: 6.0 } },
+                    { key: 'reverse_repo', label: 'Reverse Repo (ON)', unit: ' T$', d: 2, thr: {} },
+                    { key: 'tga', label: 'Treasury General Acct', unit: ' T$', d: 2, thr: {} },
+                    { key: 'net_liquidity', label: 'Net Liquidity (CALC)', unit: ' T$', d: 2, thr: { danger_neg: 4.5, warn_neg: 5.0 } },
+                    { key: 'm2_yoy', label: 'M2 Money YoY', unit: '%', d: 1, thr: { danger_neg: 0, watch_neg: 1.5, watch: 10 } },
+                    { key: 'bank_reserves', label: 'Bank Reserves', unit: ' T$', d: 2, thr: { danger_neg: 2.2, warn_neg: 2.8, watch_neg: 3.2 } }
+                ]
+            },
+            {
+                title: 'SENTIMENT', srcNote: 'CBOE · alternative.me · Yahoo',
+                rows: [
+                    { key: 'fear_greed', label: 'Fear & Greed (крипто)', unit: '', d: 0, thr: { danger_neg: 20, warn_neg: 35, watch: 80 } },
+                    { key: 'put_call', label: 'Put/Call Ratio (CBOE)', unit: '', d: 2, thr: { danger: 1.3, warn: 1.1, watch: 0.95 } },
+                    { key: 'skew', label: 'CBOE SKEW', unit: '', d: 1, thr: { danger: 160, warn: 150, watch: 140 } }
+                ]
+            },
+            {
+                title: 'VOLATILITY', srcNote: 'розрахунки з реальних даних',
+                rows: [
+                    { key: 'realized_vol', label: 'Realized Vol 21d', unit: '%', d: 1, thr: { danger: 35, warn: 25, watch: 18 } },
+                    { key: 'implied_vol', label: 'Implied Vol (VIX)', unit: '%', d: 1, thr: { danger: 40, warn: 30, watch: 20 } },
+                    { key: 'vol_premium', label: 'Vol Premium (VIX−RV)', unit: '%', d: 1, thr: { danger_neg: -5, warn_neg: -3 } }
+                ]
+            }
+        ];
+
+        const ALL_ROWS = CATEGORIES.flatMap(c => c.rows);
+
+        /* ============================================================
+           ЦИКЛИ ЗАВАНТАЖЕННЯ
+           ============================================================ */
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        async function fetchYahooOne(sym, range) {
+            const r = await smartFetch(yahooChart(sym, range), 'json');
+            if (!r) return null;
+            const p = parseYahoo(r.data);
+            if (!p || p.price === undefined || p.price === null) return null;
+            SOURCES.yahoo.status = 'live'; SOURCES.yahoo.last = Date.now();
+            return p;
+        }
+
+        async function fetchYahooWaves(list) {
+            const out = {};
+            for (let i = 0; i < list.length; i += 5) {
+                const wave = list.slice(i, i + 5);
+                const res = await Promise.all(wave.map(w => fetchYahooOne(w.sym, w.range)));
+                res.forEach((v, j) => { if (v !== null) out[wave[j].sym] = v; });
+                if (i + 5 < list.length) await sleep(CONFIG.WAVE_STAGGER);
+            }
+            return out;
+        }
+
+        function setMetric(k, v, src, digits) {
+            if (v === null || v === undefined || isNaN(v)) return;
+            M[k] = { v: typeof v === 'number' ? parseFloat(v.toFixed(digits || 2)) : v, src: src, ts: Date.now() };
+        }
+
+        let gspcCloses = [];
+        function applyYahoo(y) {
+            if (y['^GSPC']) { setMetric('sp500_chg', y['^GSPC'].chg, 'yahoo', 2); gspcCloses = y['^GSPC'].closes; }
+            if (y['^IXIC']) setMetric('nasdaq_chg', y['^IXIC'].chg, 'yahoo', 2);
+            if (y['^DJI']) setMetric('dow_chg', y['^DJI'].chg, 'yahoo', 2);
+            if (y['^VIX']) setMetric('vix', y['^VIX'].price, 'yahoo', 1);
+            if (y['^SKEW']) setMetric('skew', y['^SKEW'].price, 'yahoo', 1);
+            if (y['GC=F']) setMetric('gold', y['GC=F'].price, 'yahoo', 1);
+            if (y['CL=F']) setMetric('oil', y['CL=F'].price, 'yahoo', 2);
+            if (y['SI=F']) setMetric('silver', y['SI=F'].price, 'yahoo', 2);
+            if (y['HG=F']) setMetric('copper', y['HG=F'].price, 'yahoo', 3);
+            if (y['DX-Y.NYB']) setMetric('usd_index', y['DX-Y.NYB'].price, 'yahoo', 2);
+            if (y['EURUSD=X']) setMetric('eur_usd', y['EURUSD=X'].price, 'yahoo', 4);
+            if (y['GBPUSD=X']) setMetric('gbp_usd', y['GBPUSD=X'].price, 'yahoo', 4);
+            if (y['JPY=X']) setMetric('usd_jpy', y['JPY=X'].price, 'yahoo', 2);
+            if (y['^TNX']) setMetric('us_10y', y['^TNX'].price, 'yahoo', 2);
+            if (y['2YY=F']) setMetric('us_2y', y['2YY=F'].price, 'yahoo', 2);
+            deriveFromReal();
+        }
+
+        /* похідні ТІЛЬКИ з реальних значень */
+        function deriveFromReal() {
+            const t10 = M.us_10y ? M.us_10y.v : null, t2 = M.us_2y ? M.us_2y.v : null;
+            if (t10 !== null && t2 !== null) setMetric('yield_curve', t10 - t2, 'calc', 2);
+            const rv = realizedVol(gspcCloses);
+            if (rv !== null) setMetric('realized_vol', rv, 'calc', 1);
+            if (M.vix) {
+                setMetric('implied_vol', M.vix.v, 'yahoo', 1);
+                if (M.realized_vol) setMetric('vol_premium', M.vix.v - M.realized_vol.v, 'calc', 1);
+            }
+            if (M.fed_balance && M.reverse_repo && M.tga) {
+                setMetric('net_liquidity', M.fed_balance.v - M.reverse_repo.v - M.tga.v, 'calc', 2);
+            }
+        }
+
+        async function fetchCrypto() {
+            const cg = await smartFetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true', 'json', {pool:false});
+            if (cg && cg.data && cg.data.bitcoin) {
+                SOURCES.coingecko.status = 'live'; SOURCES.coingecko.last = Date.now();
+                setMetric('btc_price', cg.data.bitcoin.usd, 'coingecko', 0);
+                setMetric('btc_chg', cg.data.bitcoin.usd_24h_change, 'coingecko', 2);
+                if (cg.data.ethereum) {
+                    setMetric('eth_price', cg.data.ethereum.usd, 'coingecko', 0);
+                    setMetric('eth_chg', cg.data.ethereum.usd_24h_change, 'coingecko', 2);
+                }
+            } else { SOURCES.coingecko.status = 'fail'; SOURCES.coingecko.err++; }
+
+            const bn = await smartFetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT', 'json', {pool:false});
+            if (bn && bn.data && bn.data.lastPrice) {
+                SOURCES.binance.status = 'live'; SOURCES.binance.last = Date.now();
+                if (!M.btc_price) { setMetric('btc_price', parseFloat(bn.data.lastPrice), 'binance', 0); setMetric('btc_chg', bn.data.priceChangePercent, 'binance', 2); }
+            } else { SOURCES.binance.status = 'fail'; SOURCES.binance.err++; }
+
+            const cb = await smartFetch('https://api.exchange.coinbase.com/products/BTC-USD/stats', 'json', {pool:false});
+            if (cb && cb.data && cb.data.last) {
+                SOURCES.coinbase.status = 'live'; SOURCES.coinbase.last = Date.now();
+                if (!M.btc_price) setMetric('btc_price', parseFloat(cb.data.last), 'coinbase', 0);
+            } else { SOURCES.coinbase.status = 'fail'; SOURCES.coinbase.err++; }
+
+            if (!M.eth_price) {
+                const be = await smartFetch('https://api.binance.com/api/v3/ticker/24hr?symbol=ETHUSDT', 'json', {pool:false});
+                if (be && be.data && be.data.lastPrice) {
+                    setMetric('eth_price', parseFloat(be.data.lastPrice), 'binance', 0);
+                    setMetric('eth_chg', be.data.priceChangePercent, 'binance', 2);
+                } else {
+                    const ce = await smartFetch('https://api.exchange.coinbase.com/products/ETH-USD/stats', 'json', {pool:false});
+                    if (ce && ce.data && ce.data.last) setMetric('eth_price', parseFloat(ce.data.last), 'coinbase', 0);
+                }
+            }
+
+            const gl = await smartFetch('https://api.coingecko.com/api/v3/global', 'json', {pool:false});
+            if (gl && gl.data && gl.data.data) {
+                const g = gl.data.data;
+                SOURCES.coingecko.status = 'live'; SOURCES.coingecko.last = Date.now();
+                setMetric('btc_dom', g.market_cap_percentage.btc, 'coingecko', 1);
+                setMetric('crypto_mcap', g.total_market_cap.usd / 1e12, 'coingecko', 2);
+            }
+        }
+
+        async function fetchFNG() {
+            const r = await smartFetch('https://api.alternative.me/fng/?limit=1', 'json', {pool:false});
+            if (r && r.data && r.data.data && r.data.data[0]) {
+                SOURCES.fng.status = 'live'; SOURCES.fng.last = Date.now();
+                setMetric('fear_greed', parseInt(r.data.data[0].value), 'fng', 0);
+            } else { SOURCES.fng.status = 'fail'; SOURCES.fng.err++; }
+        }
+
+        async function fetchNBU() {
+            const r = await smartFetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json', 'json', {pool:false});
+            if (r && r.data && Array.isArray(r.data)) {
+                SOURCES.nbu.status = 'live'; SOURCES.nbu.last = Date.now();
+                const usd = r.data.find(x => x.cc === 'USD');
+                const eur = r.data.find(x => x.cc === 'EUR');
+                if (usd) setMetric('usd_uah', usd.rate, 'nbu', 4);
+                if (eur) setMetric('eur_uah', eur.rate, 'nbu', 4);
+            } else { SOURCES.nbu.status = 'fail'; SOURCES.nbu.err++; }
+        }
+
+        /* Форекс-фолбеки з CORS (ECB/ExchangeRate-API), якщо Yahoo помер */
+        async function fetchForexFallback() {
+            const needFx = !M.eur_usd || !M.usd_jpy;
+            if (!needFx) return;
+            const r = await smartFetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,JPY', 'json', {pool:false});
+            if (r && r.data && r.data.rates) {
+                if (!M.eur_usd && r.data.rates.EUR) setMetric('eur_usd', 1 / r.data.rates.EUR, 'frankfurter', 4);
+                if (!M.gbp_usd && r.data.rates.GBP) setMetric('gbp_usd', 1 / r.data.rates.GBP, 'frankfurter', 4);
+                if (!M.usd_jpy && r.data.rates.JPY) setMetric('usd_jpy', r.data.rates.JPY, 'frankfurter', 2);
+            }
+            if (!M.usd_uah) {
+                const e = await smartFetch('https://open.er-api.com/v6/latest/USD', 'json', {pool:false});
+                if (e && e.data && e.data.rates) {
+                    if (e.data.rates.UAH) setMetric('usd_uah', e.data.rates.UAH, 'erapi', 4);
+                    if (e.data.rates.EUR && !M.eur_uah) setMetric('eur_uah', e.data.rates.UAH / e.data.rates.EUR, 'erapi', 4);
+                }
+            }
+        }
+
+        /* Офіційні сторінки ФРС + CBOE + NY Fed (серверні ендпоінти) */
+        async function fetchFedPackage() {
+            const [h41, h6, cboe, nyfed] = await Promise.all([
+                srvAPI('/api/h41'), srvAPI('/api/h6'), srvAPI('/api/cboe'), srvAPI('/api/nyfed')
+            ]);
+            if (h41) {
+                SOURCES.fed.status = 'live'; SOURCES.fed.last = Date.now();
+                setMetric('fed_balance', h41.total_assets_musd / 1e6, 'fed', 2);
+                setMetric('bank_reserves', h41.reserves_musd / 1e6, 'fed', 2);
+                setMetric('reverse_repo', h41.rrp_musd / 1e6, 'fed', 2);
+                setMetric('tga', h41.tga_musd / 1e6, 'fed', 2);
+            } else { SOURCES.fed.status = 'fail'; SOURCES.fed.err++; }
+            if (h6) {
+                SOURCES.fed.status = 'live'; SOURCES.fed.last = Date.now();
+                setMetric('m2_yoy', h6.m2_yoy, 'fed', 1);
+                M._m2_level = h6.m2_last_busd;
+            }
+            if (cboe) {
+                SOURCES.cboe.status = 'live'; SOURCES.cboe.last = Date.now();
+                setMetric('put_call', cboe.put_call_total, 'cboe', 2);
+                M._pc_date = cboe.date;
+            } else { SOURCES.cboe.status = 'fail'; SOURCES.cboe.err++; }
+            if (nyfed) {
+                SOURCES.nyfed.status = 'live'; SOURCES.nyfed.last = Date.now();
+                setMetric('fed_funds', nyfed.effr, 'nyfed', 2);
+            } else { SOURCES.nyfed.status = 'fail'; SOURCES.nyfed.err++; }
+            deriveFromReal();
+        }
+
+        /* BEA (GDP + PCE-інфляція) та H.15 (офіційні доходності) через DBnomics CSV */
+        const DBN = 'https://api.db.nomics.world/v22/series/';
+        async function dbnFetch(seriesPath) {
+            const r = await smartFetch(DBN + seriesPath + '.csv?observations=1', 'csv');
+            return r ? csvSeries(r.data) : null;
+        }
+
+        async function fetchBEA() {
+            try {
+                const gdpRows = await dbnFetch('BEA/NIPA-T10101/A191RL-Q');
+                const gdpLast = gdpRows ? lastOf(gdpRows) : null;
+                if (gdpLast) {
+                    SOURCES.bea.status = 'live'; SOURCES.bea.last = Date.now();
+                    setMetric('gdp_growth', gdpLast.v, 'bea', 1);
+                    M._gdp_obs = gdpLast.date;
+                }
+                const pceRows = await dbnFetch('BEA/NIPA-T20301/DPCERL-Q');
+                const pce = pceRows ? pceYoYFromQ(pceRows) : null;
+                if (pce) {
+                    SOURCES.bea.status = 'live'; SOURCES.bea.last = Date.now();
+                    // CPI (FRED) пріоритетний, але зазвичай недоступний з цієї мережі → PCE
+                    if (!M.inflation) {
+                        setMetric('inflation', pce.v, 'bea', 1);
+                        M._infl_obs = pce.date;
+                    }
+                }
+            } catch (e) { SOURCES.bea.status = 'fail'; SOURCES.bea.err++; }
+        }
+
+        async function fetchH15() {
+            try {
+                const [d2, d10] = await Promise.all([
+                    (!M.us_2y) ? dbnFetch('FED/H15/RIFLGFCY02_N.B') : Promise.resolve(null),
+                    (!M.us_10y) ? dbnFetch('FED/H15/RIFLGFCY10_N.B') : Promise.resolve(null)
+                ]);
+                if (d2) { const l = lastOf(d2); if (l) { setMetric('us_2y', l.v, 'h15', 2); SOURCES.h15.status = 'live'; SOURCES.h15.last = Date.now(); } }
+                if (d10) { const l = lastOf(d10); if (l) { setMetric('us_10y', l.v, 'h15', 2); SOURCES.h15.status = 'live'; SOURCES.h15.last = Date.now(); } }
+                if (d2 || d10) deriveFromReal();
+            } catch (e) { if (!SOURCES.h15.last) SOURCES.h15.status = 'fail'; }
+        }
+
+        /* FRED-фолбеки (на випадок, якщо мережа дозволяє) + PCE-пріоритет для інфляції */
+        const FRED_URL = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=';
+        async function fetchFredSlow() {
+            const jobs = [
+                { key: 'credit_spread', id: 'BAMLH0A0HYM2', mode: 'last' },
+                { key: 'inflation', id: 'CPIAUCSL', mode: 'yoy' },
+                { key: 'unemployment', id: 'UNRATE', mode: 'last' },
+                { key: 'yield_curve', id: 'T10Y2Y', mode: 'last', onlyIf: 'yield_curve' }
+            ];
+            let okN = 0;
+            for (const j of jobs) {
+                if (j.onlyIf && M[j.onlyIf] && M[j.onlyIf].src === 'calc') continue;
+                if (j.key === 'inflation' && M.inflation && M.inflation.src === 'bea') continue;
+                const r = await smartFetch(FRED_URL + j.id, 'csv');
+                if (r && r.data) {
+                    const res = j.mode === 'yoy' ? fredYoY(r.data) : fredLast(r.data);
+                    if (res && !isNaN(res.v)) {
+                        setMetric(j.key, res.v, 'fred', 2);
+                        M[j.key].obs = res.date;
+                        okN++;
+                    }
+                }
+                await sleep(200);
+            }
+            if (okN > 0) { SOURCES.fred.status = 'live'; SOURCES.fred.last = Date.now(); }
+            else if (!SOURCES.fred.last && SOURCES.fred.status !== 'fail') { SOURCES.fred.status = 'fail'; SOURCES.fred.err++; }
+        }
+
+        async function liveCycle() {
+            if (busy.live) return; busy.live = true;
+            try {
+                const y = await fetchYahooWaves([
+                    { sym: '^GSPC' }, { sym: '^IXIC' }, { sym: '^DJI' }, { sym: '^VIX' }, { sym: '^SKEW' },
+                    { sym: 'GC=F' }, { sym: 'CL=F' }, { sym: 'SI=F' }, { sym: 'HG=F' },
+                    { sym: 'DX-Y.NYB' }, { sym: 'EURUSD=X' }, { sym: 'GBPUSD=X' }, { sym: 'JPY=X' },
+                    { sym: '^TNX' }, { sym: '2YY=F' }
+                ]);
+                if (Object.keys(y).length === 0) { SOURCES.yahoo.status = 'fail'; SOURCES.yahoo.err++; }
+                else { SOURCES.yahoo.status = 'live'; SOURCES.yahoo.last = Date.now(); }
+                applyYahoo(y);
+                const yLong = await fetchYahooOne('^GSPC', '2mo');
+                if (yLong && yLong.closes && yLong.closes.length > 10) {
+                    gspcCloses = yLong.closes;
+                    deriveFromReal();
+                }
+                await Promise.all([fetchCrypto(), fetchFNG(), fetchNBU(), fetchForexFallback(), fetchH15()]);
+                pushHistories();
+                lastLiveSync = Date.now();
+            } catch (e) { console.error('liveCycle', e); }
+            busy.live = false;
+        }
+
+        async function macroCycle() {
+            if (busy.macro) return; busy.macro = true;
+            try {
+                await Promise.all([fetchFedPackage(), fetchBEA()]);
+                await Promise.all([fetchFredSlow(), fetchH15()]);
+                pushHistories();
+                lastMacroSync = Date.now();
+            } catch (e) { console.error('macroCycle', e); }
+            busy.macro = false;
+        }
+
+        const busy = { live: false, macro: false };
+        let lastLiveSync = null, lastMacroSync = null;
+
+        /* ============================================================
+           ІСТОРІЯ — тільки реальні спостереження
+           ============================================================ */
+        const HISTORY_LIMIT = 50;
+        const histories = { sp500: [], vix: [], btc: [], gold: [], usd: [], curve: [], fng: [], infl: [], pc: [] };
+        function pushHistories() {
+            const push = (h, m) => {
+                if (!M[m]) return;
+                const last = h[h.length - 1];
+                if (last && Math.abs(last.v - M[m].v) < 1e-9) { last.n++; return; }
+                h.push({ v: M[m].v, n: 1 });
+                if (h.length > HISTORY_LIMIT) h.shift();
+            };
+            push(histories.sp500, 'sp500_chg');
+            push(histories.vix, 'vix');
+            push(histories.btc, 'btc_price');
+            push(histories.gold, 'gold');
+            push(histories.usd, 'usd_index');
+            push(histories.curve, 'yield_curve');
+            push(histories.fng, 'fear_greed');
+            push(histories.infl, 'inflation');
+            push(histories.pc, 'put_call');
+        }
+
+        /* ============================================================
+           РЕНДЕР ЛІВОЇ КОЛОНКИ
+           ============================================================ */
+        const dataDiv = document.getElementById('data-main');
+        const statusDiv = document.getElementById('status');
+        const bannerDiv = document.getElementById('banner');
+
+        function ageStr(ms) {
+            const s = Math.floor(ms / 1000);
+            if (s < 60) return s + 'с';
+            const m = Math.floor(s / 60);
+            if (m < 60) return m + 'хв';
+            const h = Math.floor(m / 60);
+            if (h < 24) return h + 'год';
+            return Math.floor(h / 24) + 'д';
+        }
+
+        const SLOW_METRICS = new Set(['inflation', 'unemployment', 'gdp_growth', 'fed_funds', 'credit_spread', 'fed_balance', 'reverse_repo', 'tga', 'net_liquidity', 'm2_yoy', 'bank_reserves', 'usd_uah', 'eur_uah', 'put_call']);
+
+        function renderData() {
+            let html = '';
+            let liveCount = 0, staleCount = 0, nodataCount = 0;
+            heatmapValues = [];
+
+            CATEGORIES.forEach(cat => {
+                html += '<div class="category">' + cat.title + ' <span class="cat-src">' + cat.srcNote + '</span></div>';
+                cat.rows.forEach(row => {
+                    const d = M[row.key];
+                    const thr = row.thr || {};
+                    let valHtml;
+                    if (!d || d.v === null || d.v === undefined) {
+                        valHtml = '<span class="val val-nodata">NO DATA</span>';
+                        nodataCount++;
+                    } else {
+                        const age = Date.now() - d.ts;
+                        const staleMs = SLOW_METRICS.has(row.key) ? 48 * 3600e3 : 20 * 60e3;
+                        const isStale = age > staleMs;
+                        if (isStale) staleCount++; else liveCount++;
+                        const ageTag = age > 5 * 60e3 ? ' <span class="age">' + ageStr(age) + '</span>' : '';
+                        const obsTag = d.obs ? ' <span class="age">' + d.obs + '</span>' : '';
+                        const srcTag = ' <span class="srcb">' + (SRC_BADGE[d.src] || '?') + '</span>';
+                        const cls = isStale ? 'val-nodata' : getColorClass(d.v, thr);
+                        valHtml = '<span class="val ' + cls + '">' + (row.d ? Number(d.v).toFixed(row.d) : d.v) + row.unit + srcTag + (ageTag || obsTag) + '</span>';
+                    }
+                    html += '<div class="row"><span class="label">' + row.label + '</span>' + valHtml + '</div>';
+                    heatmapValues.push({ color: (!d || d.v === null) ? '#1a2430' : getColor(d.v, thr) });
+                });
+            });
+
+            html += '<div id="footer-note">ДЖЕРЕЛА (всі офіційні/біржові): Yahoo Finance (ринки live) · ФРС H.4.1 (баланс, RRP, TGA, резерви) · ФРС H.6 (M2) · ФРБ Нью-Йорка (EFFR) · BEA (GDP, PCE-інфляція) · ФРС H.15 (2Y/10Y офіційно) · CBOE (Put/Call) · CoinGecko → Binance → Coinbase · alternative.me (F&G) · НБУ (офіційний курс) · ECB (форекс-фолбек).<br>';
+            html += 'CALC = розраховано з реальних даних (Net Liquidity = Баланс−RRP−TGA; Realized Vol з закриттів S&P; Vol Premium = VIX−RV; крива = 10Y−2Y). Інфляція: CPI (FRED) → якщо джерело закрите, PCE (BEA) — обидва офіційні.<br>';
+            html += 'НІЯКИХ заглушок: NO DATA = джерело недоступне. ФРС H.6/H.4.1 оновлюються щотижня/щомісяця — це офіційний лаг, не фейк.</div>';
+
+            dataDiv.innerHTML = html;
+            renderSourcesPanel();
+
+            const proxyOk = PROXIES.filter(p => p.ok > 0).length;
+            const srvTxt = SRV_OK === true ? 'SRV:ON' : (SRV_OK === false ? 'SRV:off' : 'SRV:?');
+            statusDiv.innerHTML = 'SYNC ' + new Date().toLocaleTimeString('uk-UA') +
+                ' · LIVE: ' + liveCount + ' · STALE: ' + staleCount + ' · NO DATA: ' + nodataCount +
+                ' / ' + ALL_ROWS.length + ' · ' + srvTxt + ' · ПРОКСІ: ' + proxyOk + '/' + PROXIES.length;
+
+            if (nodataCount >= 10 && SRV_OK === false && PROXIES.every(p => p.ok === 0)) {
+                bannerDiv.style.display = 'block';
+                bannerDiv.innerHTML = '⚠ СЕРВЕРНИЙ ПРОКСІ НЕДОСТУПНИЙ І ПУЛ ЗОВНІШНІХ ПРОКСІ НЕ ВІДПОВІДАЄ — частина даних не може бути отримана. Додайте ключ у CONFIG.CORSPROXY_KEY або свій проксі в CONFIG.CUSTOM_PROXY.';
+            } else if (nodataCount >= 10) {
+                bannerDiv.style.display = 'block';
+                bannerDiv.innerHTML = '⚠ ЧАСТИНА ДЖЕРЕЛ НЕДОСТУПНА з цієї мережі — показані тільки підтверджені дані, без заглушок.';
+            } else {
+                bannerDiv.style.display = 'none';
+            }
+        }
+
+        /* ============================================================
+           ПАНЕЛЬ ДЖЕРЕЛ + ПРОКСІ
+           ============================================================ */
+        function renderSourcesPanel() {
+            const rowsEl = document.getElementById('sp-rows');
+            const sumEl = document.getElementById('sp-summary');
+            let html = '';
+            Object.keys(SOURCES).forEach(k => {
+                const s = SOURCES[k];
+                let cls = 'src-idle', mark = '·', extra = '';
+                if (s.status === 'live' && s.last) {
+                    const age = Date.now() - s.last;
+                    if (age < 15 * 60e3) { cls = 'src-ok'; mark = '●'; }
+                    else { cls = 'src-old'; mark = '◍'; }
+                    extra = ageStr(age);
+                } else if (s.status === 'fail') { cls = 'src-fail'; mark = '✕'; extra = 'fail ×' + s.err; }
+                else { extra = s.via; }
+                html += '<div class="src-row"><span>' + mark + ' ' + s.name + '</span><span class="' + cls + '">' + extra + '</span></div>';
+            });
+            html += '<div style="border-top:1px solid #046644;margin-top:5px;padding-top:4px;color:#0fa;">ЗОВНІШНІ ПРОКСІ (fallback):</div>';
+            PROXIES.forEach(p => {
+                let cls = 'src-idle', st = '—';
+                if (p.ok > 0) {
+                    const age = p.lastOk ? Date.now() - p.lastOk : Infinity;
+                    if (age < 15 * 60e3) { cls = 'src-ok'; st = (p.lat !== null ? Math.round(p.lat) + 'мс' : ''); }
+                    else { cls = 'src-old'; st = ageStr(age); }
+                } else if (p.fail > 0) { cls = 'src-fail'; st = 'ERR'; }
+                html += '<div class="src-row"><span class="src-via">' + p.name + '</span><span class="' + cls + '">' + p.ok + '/' + (p.ok + p.fail) + ' ' + st + '</span></div>';
+            });
+            rowsEl.innerHTML = html;
+            const okN = PROXIES.filter(p => p.ok > 0).length;
+            sumEl.textContent = SRV_OK === true ? 'SRV ON' : okN + '/' + PROXIES.length;
+        }
+
+        /* ============================================================
+           CANVAS: радар, графіки, зорі, фрази
+           ============================================================ */
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const clockDiv = document.getElementById('clock');
+        const heatmapDiv = document.getElementById('heatmap');
+        let heatmapValues = [];
+
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const startTime = Date.now();
+        function updateClock() {
+            const now = new Date();
+            const kyiv = new Intl.DateTimeFormat('uk-UA', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(now);
+            const s = Math.floor((Date.now() - startTime) / 1000);
+            const up = Math.floor(s / 60) + 'хв ' + (s % 60) + 'с';
+            clockDiv.innerHTML = 'КИЇВ ' + kyiv + '<br>сесія: ' + up;
+        }
+        setInterval(updateClock, 1000); updateClock();
+
         function updateHeatmap() {
             heatmapDiv.innerHTML = '';
-            heatmapValues.slice(0, 35).forEach(val => {
+            heatmapValues.slice(0, 39).forEach(val => {
                 const cell = document.createElement('div');
                 cell.className = 'heatcell';
                 cell.style.background = val.color;
@@ -427,230 +1273,37 @@
             });
         }
 
-        async function fetchWithProxy(url) {
-            try {
-                let r = await fetch(proxy + encodeURIComponent(url));
-                if (r.ok) return await r.json();
-            } catch (e) { console.error("Fetch failed", url); }
-            return null;
-        }
+        const stars = [];
+        for (let i = 0; i < 400; i++) stars.push({
+            x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
+            size: Math.random() * 1.5 + 0.5, baseAlpha: Math.random() * 0.5 + 0.2, twinkle: Math.random() * 0.02 + 0.005
+        });
 
-        function updateHistory(key, val) {
-            if (!histories[key]) histories[key] = [];
-            histories[key].push(val);
-            if (histories[key].length > HISTORY_LIMIT) histories[key].shift();
-        }
+        const formulas = ['ΔP = μΔt + σΔW', 'E[R] = Rf + β(Rm − Rf)', 'σ² = Σ(xi − μ)²/n', 'PV = FV/(1+r)ⁿ', 'REAL DATA ONLY'];
+        const formulaObjs = formulas.map(f => ({
+            text: f, x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
+            phase: Math.random() * 6.28
+        }));
 
-        async function fetchEconomicData() {
-            statusDiv.innerHTML = 'сканування економічної сфери...';
-            let html = '';
-            let loaded = 0;
-            heatmapValues = [];
-            alerts = [];
+        const RADAR_AXES = [
+            { k: 'sp500_chg', l: 'SPX', max: 3, thr: { danger_neg: -3, warn_neg: -2, watch_neg: -1 } },
+            { k: 'vix', l: 'VIX', max: 45, thr: { danger: 40, warn: 30, watch: 20 } },
+            { k: 'inflation', l: 'INFL', max: 8, thr: { danger: 6.0, warn: 4.5, watch: 3.5 } },
+            { k: 'yield_curve', l: 'YIELD', max: 1.5, thr: { danger_neg: -0.5, warn_neg: -0.25, watch_neg: -0.1 } },
+            { k: 'btc_price', l: 'BTC', max: 120000, thr: { danger_neg: 25000, warn_neg: 32000, watch_neg: 40000 } },
+            { k: 'gold', l: 'GOLD', max: 4500, thr: { danger_neg: 1800, warn_neg: 2000, watch_neg: 2200 } },
+            { k: 'oil', l: 'OIL', max: 110, thr: { danger: 120, warn: 100, watch: 88 } },
+            { k: 'usd_index', l: 'USD', max: 115, thr: { danger: 115, warn: 110, watch: 106 } }
+        ];
 
-            // 1. CRYPTO (CoinGecko)
-            const crypto = await fetchWithProxy('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true&include_market_cap=true');
-            if (crypto?.bitcoin) {
-                econData.btc_price = crypto.bitcoin.usd || 0;
-                // Normalize market cap to Trillions
-                econData.crypto_mcap = (crypto.bitcoin.usd_market_cap / 1e12 * 2).toFixed(2); // Rough est total based on BTC dominance
-                econData.btc_dominance = 52.3; // Static fallback or fetch full global data
-            }
-            if (crypto?.ethereum) {
-                econData.eth_price = crypto.ethereum.usd || 0;
-            }
+        const SECTORS = [
+            { name: 'MACRO', keys: [['sp500_chg', { danger_neg: -3, warn_neg: -2 }], ['vix', { danger: 40, warn: 30 }], ['inflation', { danger: 6.0, warn: 4.5 }]], start: -Math.PI / 2 - 0.5 },
+            { name: 'CRYPTO', keys: [['btc_price', { danger_neg: 25000, warn_neg: 32000 }], ['btc_chg', { danger_neg: -15, warn_neg: -10 }], ['btc_dom', { danger: 68, warn: 63 }]], start: 0.5 },
+            { name: 'COMMODITY', keys: [['gold', { danger_neg: 1800, warn_neg: 2000 }], ['oil', { danger: 120, warn: 100 }], ['copper', { danger_neg: 3.2, warn_neg: 3.7 }]], start: 2.0 },
+            { name: 'FOREX', keys: [['usd_index', { danger: 115, warn: 110 }], ['usd_jpy', { danger: 160, warn: 155 }], ['usd_uah', { danger: 50, warn: 47 }]], start: 3.5 }
+        ];
 
-            // 2. YAHOO FINANCE BATCH (Indices, Commodities, Currencies)
-            const symbols = [
-                '^GSPC', '^IXIC', '^DJI', '^VIX', // Indices
-                'GC=F', 'CL=F', 'SI=F', 'HG=F',   // Commodities
-                'DX-Y.NYB', 'EURUSD=X', 'GBPUSD=X', 'JPY=X', // Currencies
-                '^TNX' // US 10Y Yield
-            ];
-
-            // Helper to fetch Yahoo data sequentially or in parallel lightly
-            for (const sym of symbols) {
-                const dat = await fetchWithProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${sym}?range=1d&interval=1d`);
-                const res = dat?.chart?.result?.[0];
-                if (res?.meta?.regularMarketPrice) {
-                    const price = res.meta.regularMarketPrice;
-                    const prev = res.meta.chartPreviousClose || price;
-                    const changePct = ((price - prev) / prev) * 100;
-
-                    // Map to econData
-                    if (sym === '^GSPC') econData.sp500_change = changePct.toFixed(2);
-                    if (sym === '^IXIC') econData.nasdaq_change = changePct.toFixed(2);
-                    if (sym === '^DJI') econData.dow_change = changePct.toFixed(2);
-                    if (sym === '^VIX') econData.vix_level = price.toFixed(1);
-
-                    if (sym === 'GC=F') econData.gold_price = price;
-                    if (sym === 'CL=F') econData.oil_price = price.toFixed(2);
-                    if (sym === 'SI=F') econData.silver_price = price.toFixed(2);
-                    if (sym === 'HG=F') econData.copper_price = price.toFixed(2);
-
-                    if (sym === 'DX-Y.NYB') econData.usd_index = price.toFixed(2);
-                    if (sym === 'EURUSD=X') econData.eur_usd = price.toFixed(4);
-                    if (sym === 'GBPUSD=X') econData.gbp_usd = price.toFixed(4);
-                    if (sym === 'JPY=X') econData.jpy_usd = price.toFixed(2);
-
-                    if (sym === '^TNX') econData.us_10y = price.toFixed(2);
-                }
-            }
-
-            // Fallback / Derived Calculations
-            econData.us_2y = (parseFloat(econData.us_10y) + 0.4).toFixed(2); // Mock spread
-            econData.yield_curve = (parseFloat(econData.us_10y) - parseFloat(econData.us_2y)).toFixed(2);
-
-            // Update histories
-            updateHistory('sp500', parseFloat(econData.sp500_change));
-            updateHistory('nasdaq', parseFloat(econData.nasdaq_change));
-            updateHistory('vix', parseFloat(econData.vix_level));
-            updateHistory('usd', parseFloat(econData.usd_index));
-            updateHistory('btc', econData.btc_price);
-            updateHistory('gold', econData.gold_price);
-            updateHistory('oil', parseFloat(econData.oil_price));
-            updateHistory('yield', parseFloat(econData.yield_curve));
-
-            // Note: Inflation, Sentiment, Liquidity are hard to fetch real-time without specific paid APIs, keeping mocked for demo
-            updateHistory('inflation', parseFloat(econData.inflation_rate));
-            updateHistory('sentiment', econData.fear_greed);
-            updateHistory('vol', parseFloat(econData.vix_level));
-            updateHistory('liquidity', parseFloat(econData.fed_balance));
-
-            // === CATEGORY 1: MARKET INDICES ===
-            html += '<div class="category">MARKET INDICES</div>';
-            const metrics1 = [
-                { label: 'S&P 500 Change', val: econData.sp500_change, unit: '%', thr: { danger_neg: -3, watch: -1 } },
-                { label: 'NASDAQ Change', val: econData.nasdaq_change, unit: '%', thr: { danger_neg: -4, watch: -1.5 } },
-                { label: 'DOW Change', val: econData.dow_change, unit: '%', thr: { danger_neg: -2.5, watch: -1 } },
-                { label: 'VIX Level', val: econData.vix_level, unit: '', thr: { watch: 20, warn: 30, danger: 40 } }
-            ];
-            metrics1.forEach(m => {
-                html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
-                heatmapValues.push({ color: getColor(m.val, m.thr) });
-                loaded++;
-            });
-
-            // === CATEGORY 2: CURRENCY MARKETS ===
-            html += '<div class="category">CURRENCY MARKETS</div>';
-            const metrics2 = [
-                { label: 'USD Index', val: econData.usd_index, unit: '', thr: { watch: 105, warn: 110, danger: 115 } },
-                { label: 'EUR/USD', val: econData.eur_usd, unit: '', thr: { danger: 1.00, warn: 1.05, watch: 1.10 } },
-                { label: 'GBP/USD', val: econData.gbp_usd, unit: '', thr: { danger: 1.15, warn: 1.22, watch: 1.28 } },
-                { label: 'USD/JPY', val: econData.jpy_usd, unit: '', thr: { watch: 145, warn: 150, danger: 155 } }
-            ];
-            metrics2.forEach(m => {
-                html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
-                heatmapValues.push({ color: getColor(m.val, m.thr) });
-                loaded++;
-            });
-
-            // === CATEGORY 3: CRYPTO MARKETS ===
-            html += '<div class="category">CRYPTO MARKETS</div>';
-            const metrics3 = [
-                { label: 'BTC Price', val: econData.btc_price, unit: '$', thr: { danger: 30000, warn: 40000, watch: 50000 } },
-                { label: 'ETH Price', val: econData.eth_price, unit: '$', thr: { danger: 1500, warn: 2000, watch: 2500 } },
-                { label: 'BTC Dominance', val: econData.btc_dominance, unit: '%', thr: { watch: 50, warn: 55, danger: 60 } },
-                { label: 'Crypto MCap', val: econData.crypto_mcap, unit: 'T$', thr: { danger: 1.5, warn: 2.0, watch: 2.5 } }
-            ];
-            metrics3.forEach(m => {
-                html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
-                heatmapValues.push({ color: getColor(m.val, m.thr) });
-                loaded++;
-            });
-
-            // === CATEGORY 4: COMMODITIES ===
-            html += '<div class="category">COMMODITIES</div>';
-            const metrics4 = [
-                { label: 'Gold Price', val: econData.gold_price, unit: '$', thr: { danger: 1800, warn: 1950, watch: 2100 } },
-                { label: 'Oil Price', val: econData.oil_price, unit: '$', thr: { watch: 80, warn: 90, danger: 100 } },
-                { label: 'Silver Price', val: econData.silver_price, unit: '$', thr: { danger: 20, warn: 23, watch: 26 } },
-                { label: 'Copper Price', val: econData.copper_price, unit: '$', thr: { danger: 3.5, warn: 3.8, watch: 4.0 } }
-            ];
-            metrics4.forEach(m => {
-                html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
-                heatmapValues.push({ color: getColor(m.val, m.thr) });
-                loaded++;
-            });
-
-            // === CATEGORY 5: BOND MARKETS ===
-            html += '<div class="category">BOND MARKETS</div>';
-            const metrics5 = [
-                { label: 'US 10Y Yield', val: econData.us_10y, unit: '%', thr: { watch: 4.5, warn: 5.0, danger: 5.5 } },
-                { label: 'US 2Y Yield', val: econData.us_2y, unit: '%', thr: { watch: 4.8, warn: 5.2, danger: 5.8 } },
-                { label: 'Yield Curve', val: econData.yield_curve, unit: '%', thr: { danger_neg: -0.5, watch: -0.2 } },
-                { label: 'Credit Spread', val: econData.credit_spread, unit: '%', thr: { watch: 1.5, warn: 2.0, danger: 3.0 } }
-            ];
-            metrics5.forEach(m => {
-                html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
-                heatmapValues.push({ color: getColor(m.val, m.thr) });
-                loaded++;
-            });
-
-            // === CATEGORY 6: ECONOMIC INDICATORS ===
-            html += '<div class="category">ECONOMIC INDICATORS</div>';
-            const metrics6 = [
-                { label: 'Inflation Rate', val: econData.inflation_rate, unit: '%', thr: { watch: 3.5, warn: 4.5, danger: 6.0 } },
-                { label: 'Unemployment', val: econData.unemployment, unit: '%', thr: { watch: 4.5, warn: 5.5, danger: 7.0 } },
-                { label: 'GDP Growth', val: econData.gdp_growth, unit: '%', thr: { danger: 1.0, warn: 1.8, watch: 2.2 } },
-                { label: 'PMI Index', val: econData.pmi_index, unit: '', thr: { danger: 45, warn: 48, watch: 50 } }
-            ];
-            metrics6.forEach(m => {
-                html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
-                heatmapValues.push({ color: getColor(m.val, m.thr) });
-                loaded++;
-            });
-
-            // === CATEGORY 7: LIQUIDITY METRICS ===
-            html += '<div class="category">LIQUIDITY METRICS</div>';
-            const metrics7 = [
-                { label: 'Fed Balance', val: econData.fed_balance, unit: 'T$', thr: { danger: 6.5, warn: 7.2, watch: 7.8 } },
-                { label: 'Reverse Repo', val: econData.reverse_repo, unit: 'T$', thr: { watch: 0.8, warn: 1.2, danger: 1.5 } },
-                { label: 'Money Supply', val: econData.money_supply, unit: '%', thr: { danger_neg: 0, watch: 1.5 } },
-                { label: 'Bank Reserves', val: econData.bank_reserves, unit: 'T$', thr: { danger: 2.5, warn: 3.0, watch: 3.5 } }
-            ];
-            metrics7.forEach(m => {
-                html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
-                heatmapValues.push({ color: getColor(m.val, m.thr) });
-                loaded++;
-            });
-
-            // === CATEGORY 8: MARKET SENTIMENT ===
-            html += '<div class="category">MARKET SENTIMENT</div>';
-            const metrics8 = [
-                { label: 'Fear & Greed', val: econData.fear_greed, unit: '', thr: { danger: 20, warn: 35, watch: 50 } },
-                { label: 'Put/Call Ratio', val: econData.put_call_ratio, unit: '', thr: { watch: 1.0, warn: 1.2, danger: 1.5 } },
-                { label: 'Margin Debt', val: econData.margin_debt, unit: 'B$', thr: { watch: 700, warn: 750, danger: 800 } },
-                { label: 'Retail Flow', val: econData.retail_flow, unit: 'B$', thr: { watch: 15, warn: 20, danger: 25 } }
-            ];
-            metrics8.forEach(m => {
-                html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
-                heatmapValues.push({ color: getColor(m.val, m.thr) });
-                loaded++;
-            });
-
-            // === CATEGORY 9: VOLATILITY METRICS ===
-            html += '<div class="category">VOLATILITY METRICS</div>';
-            const metrics9 = [
-                { label: 'Realized Vol', val: econData.realized_vol, unit: '%', thr: { watch: 18, warn: 25, danger: 35 } },
-                { label: 'Implied Vol', val: econData.implied_vol, unit: '%', thr: { watch: 20, warn: 28, danger: 40 } },
-                { label: 'Vol Premium', val: econData.vol_premium, unit: '%', thr: { watch: 3, warn: 5, danger: 8 } }
-            ];
-            metrics9.forEach(m => {
-                html += `<div class="row"><span class="label">${m.label}</span><span class="val ${getColorClass(m.val, m.thr)}">${m.val}${m.unit}</span></div>`;
-                heatmapValues.push({ color: getColor(m.val, m.thr) });
-                loaded++;
-            });
-
-            dataDiv.innerHTML = html || '<div>SCANNING...</div>';
-            statusDiv.innerHTML = `LATEST SYNC: ${new Date().toLocaleTimeString()} • ${loaded} METRICS ACTIVE`;
-            updateHeatmap();
-        }
-
-        fetchEconomicData();
-        setInterval(fetchEconomicData, 60000);
-
-        function drawGraphHelper(title, history, mx, my, w, h, color, maxVal, unit) {
+        function drawGraphHelper(title, history, mx, my, w, h, color, unit) {
             ctx.save(); ctx.translate(mx, my);
             ctx.strokeStyle = 'rgba(0, 255, 150, 0.1)'; ctx.lineWidth = 1;
             for (let i = 0; i <= 4; i++) {
@@ -658,20 +1311,28 @@
             }
             ctx.fillStyle = color; ctx.font = '10px Courier New'; ctx.fillText(title, 0, -5);
 
-            if (history.length > 1) {
+            const vals = [];
+            history.forEach(pt => { for (let i = 0; i < pt.n; i++) vals.push(pt.v); });
+            if (vals.length > 1) {
+                let mn = Math.min(...vals), mxv = Math.max(...vals);
+                if (mxv - mn < 1e-9) { mn -= 1; mxv += 1; }
+                const pad = (mxv - mn) * 0.15; mn -= pad; mxv += pad;
                 ctx.beginPath();
-                history.forEach((v, i) => {
+                vals.forEach((v, i) => {
                     const x = i * (w / (HISTORY_LIMIT - 1));
-                    const y = h - (Math.abs(v) / maxVal) * h;
+                    const y = h - ((v - mn) / (mxv - mn)) * h;
                     i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
                 });
                 ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
 
-                const lastV = history[history.length - 1];
-                const lastX = (history.length - 1) * (w / (HISTORY_LIMIT - 1));
-                const lastY = h - (Math.abs(lastV) / maxVal) * h;
+                const lastV = vals[vals.length - 1];
+                const lastI = vals.length - 1;
+                const lastX = lastI * (w / (HISTORY_LIMIT - 1));
+                const lastY = h - ((lastV - mn) / (mxv - mn)) * h;
                 ctx.beginPath(); ctx.arc(lastX, lastY, 3, 0, 6.28); ctx.fillStyle = '#fff'; ctx.fill();
-                ctx.fillStyle = color; ctx.fillText(lastV ? lastV.toFixed(1) + (unit || '') : '0', w + 5, lastY + 4);
+                ctx.fillStyle = color; ctx.fillText(lastV.toFixed(1) + (unit || ''), w + 5, lastY + 4);
+            } else {
+                ctx.fillStyle = '#234'; ctx.fillText('немає історії', 0, h / 2);
             }
             ctx.restore();
         }
@@ -685,88 +1346,58 @@
             ctx.save();
             ctx.translate(cx, cy);
 
-            // 1. MINIMALISTIC RINGS (No heavy gradients)
-            const rings = [0.25, 0.5, 0.75, 1.0];
-            rings.forEach(r => {
+            [0.25, 0.5, 0.75, 1.0].forEach(r => {
                 ctx.beginPath();
                 ctx.arc(0, 0, baseR * r, 0, Math.PI * 2);
-                ctx.strokeStyle = `rgba(0, 255, 170, ${r === 1.0 ? 0.4 : 0.1})`;
+                ctx.strokeStyle = 'rgba(0, 255, 170, ' + (r === 1.0 ? 0.4 : 0.1) + ')';
                 ctx.setLineDash(r === 1.0 ? [] : [2, 4]);
                 ctx.lineWidth = 1;
                 ctx.stroke();
                 ctx.setLineDash([]);
             });
 
-            // 2. SECTOR ANALYTICS (Arcs representing sector groups)
-            const sectors = [
-                { name: 'MACRO', keys: ['sp500_change', 'vix_level', 'inflation_rate'], start: - Math.PI / 2 - 0.5 },
-                { name: 'CRYPTO', keys: ['btc_price', 'eth_price', 'btc_dominance'], start: 0.5 },
-                { name: 'COMMODITY', keys: ['gold_price', 'oil_price', 'silver_price'], start: 2.0 },
-                { name: 'FOREX', keys: ['usd_index', 'eur_usd', 'jpy_usd'], start: 3.5 }
-            ];
-
-            sectors.forEach(sector => {
-                let stress = 0;
-                sector.keys.forEach(k => {
-                    const s = getColorClass(econData[k], {});
+            SECTORS.forEach(sector => {
+                let stress = 0, any = false;
+                sector.keys.forEach(pair => {
+                    const k = pair[0], thr = pair[1];
+                    const d = M[k];
+                    if (!d) return;
+                    any = true;
+                    const s = getColorClass(d.v, thr);
                     if (s === 'val-danger') stress += 2;
                     else if (s === 'val-warn') stress += 1;
                 });
-
-                const arcStart = sector.start;
-                const arcEnd = sector.start + 1.0;
+                const arcStart = sector.start, arcEnd = sector.start + 1.0;
                 const arcR = baseR * 1.15;
-
-                // Active Arc
                 ctx.beginPath();
                 ctx.arc(0, 0, arcR, arcStart, arcEnd);
-                ctx.strokeStyle = stress > 1 ? '#ff4000' : (stress > 0 ? '#ffaa00' : '#00ffaa');
+                ctx.strokeStyle = !any ? 'rgba(80,100,110,0.5)' : (stress > 1 ? '#ff4000' : (stress > 0 ? '#ffaa00' : '#00ffaa'));
                 ctx.lineWidth = 4;
                 ctx.stroke();
 
-                // Label
                 const mid = (arcStart + arcEnd) / 2;
                 const lx = Math.cos(mid) * (arcR + 20);
                 const ly = Math.sin(mid) * (arcR + 20);
-
                 ctx.fillStyle = ctx.strokeStyle;
                 ctx.font = 'bold 11px Courier New';
                 ctx.textAlign = 'center';
                 ctx.fillText(sector.name, lx, ly);
-
                 ctx.font = '9px Courier New';
                 ctx.fillStyle = 'rgba(255,255,255,0.5)';
-                ctx.fillText(stress > 1 ? "ALERT" : "OK", lx, ly + 10);
+                ctx.fillText(!any ? 'NO DATA' : (stress > 1 ? 'ALERT' : (stress > 0 ? 'WATCH' : 'OK')), lx, ly + 10);
             });
 
-            // 3. THE POLYGON MAP (The Radar)
-            const keys = [
-                { k: 'sp500_change', l: 'SPX', max: 3, thr: { danger_neg: -3, watch: -1 } },
-                { k: 'vix_level', l: 'VIX', max: 40, thr: { watch: 20, warn: 30, danger: 40 } },
-                { k: 'inflation_rate', l: 'CPI', max: 8, thr: { watch: 3.5, warn: 4.5, danger: 6.0 } },
-                { k: 'yield_curve', l: 'YIELD', max: 1.5, thr: { danger_neg: -0.5, watch: -0.2 } },
-                { k: 'btc_price', l: 'BTC', max: 80000, thr: { danger: 30000, warn: 40000, watch: 50000 } },
-                { k: 'gold_price', l: 'GOLD', max: 2400, thr: { danger: 1800, warn: 1950, watch: 2100 } },
-                { k: 'oil_price', l: 'OIL', max: 100, thr: { watch: 80, warn: 90, danger: 100 } },
-                { k: 'usd_index', l: 'USD', max: 115, thr: { watch: 105, warn: 110, danger: 115 } }
-            ];
-
-            const step = (Math.PI * 2) / keys.length;
-
-            // Draw Filled Polygon
-            ctx.beginPath();
-            keys.forEach((d, i) => {
-                let v = Math.abs(parseFloat(econData[d.k] || 0)) / d.max;
-                v = Math.max(0.2, Math.min(1.0, v));
-
+            const step = (Math.PI * 2) / RADAR_AXES.length;
+            const pts = RADAR_AXES.map((d, i) => {
+                const dd = M[d.k];
+                let v = dd ? Math.abs(parseFloat(dd.v)) / d.max : 0;
+                v = Math.max(0.15, Math.min(1.0, v));
                 const a = i * step - Math.PI / 2;
-                const rVal = baseR * v;
-                const x = Math.cos(a) * rVal;
-                const y = Math.sin(a) * rVal;
-
-                if (i === 0) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
+                return { x: Math.cos(a) * baseR * v, y: Math.sin(a) * baseR * v, a: a, v: v, live: !!dd };
             });
+
+            ctx.beginPath();
+            pts.forEach((p, i) => { i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); });
             ctx.closePath();
             ctx.fillStyle = 'rgba(0, 255, 170, 0.2)';
             ctx.fill();
@@ -774,84 +1405,58 @@
             ctx.lineWidth = 1.5;
             ctx.stroke();
 
-            // 4. ALERTS & DATA POINTS
-            keys.forEach((d, i) => {
-                let v = Math.abs(parseFloat(econData[d.k] || 0)) / d.max;
-                v = Math.max(0.2, Math.min(1.0, v));
-
-                const a = i * step - Math.PI / 2;
-                const rVal = baseR * v;
-                const x = Math.cos(a) * rVal;
-                const y = Math.sin(a) * rVal;
-
-                // Axis Line
+            RADAR_AXES.forEach((d, i) => {
+                const p = pts[i];
+                const valRaw = M[d.k] ? M[d.k].v : null;
                 ctx.beginPath();
                 ctx.moveTo(0, 0);
-                const axisEnd = baseR * 1.0;
-                ctx.lineTo(Math.cos(a) * axisEnd, Math.sin(a) * axisEnd);
+                ctx.lineTo(Math.cos(p.a) * baseR, Math.sin(p.a) * baseR);
                 ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
                 ctx.stroke();
 
-                // Check Alert Status
-                const valRaw = parseFloat(econData[d.k] || 0);
-                const status = getColorClass(valRaw, d.thr);
-
-                // Draw Point
+                const status = valRaw === null ? 'val-nodata' : getColorClass(valRaw, d.thr);
                 ctx.beginPath();
-                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
                 ctx.fillStyle = '#000';
                 ctx.fill();
 
-                // Alert visualization
-                if (status !== 'val-safe') {
+                if (status !== 'val-safe' && status !== 'val-nodata') {
                     const color = getColor(valRaw, d.thr);
                     ctx.strokeStyle = color;
-
-                    // Pulsing Ring
                     const pulse = Math.sin(t * 8) * 5 + 5;
                     ctx.beginPath();
-                    ctx.arc(x, y, 6 + pulse, 0, Math.PI * 2);
+                    ctx.arc(p.x, p.y, 6 + pulse, 0, Math.PI * 2);
                     ctx.strokeStyle = color;
                     ctx.globalAlpha = 0.5;
                     ctx.stroke();
                     ctx.globalAlpha = 1.0;
-
-                    // Warning Icon
                     ctx.fillStyle = color;
-                    ctx.fillText("!", x, y - 10);
+                    ctx.fillText('!', p.x, p.y - 10);
                 } else {
-                    ctx.strokeStyle = '#0fa';
+                    ctx.strokeStyle = status === 'val-nodata' ? '#2a3a44' : '#0fa';
                 }
 
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
                 ctx.stroke();
 
-                // Label
-                const lx = Math.cos(a) * (baseR + 15); // Closer labels
-                const ly = Math.sin(a) * (baseR + 15);
+                const lx = Math.cos(p.a) * (baseR + 15);
+                const ly = Math.sin(p.a) * (baseR + 15);
                 ctx.textAlign = 'center';
-
-                // Metric Name
-                ctx.fillStyle = '#0fa';
+                ctx.fillStyle = status === 'val-nodata' ? '#2a3a44' : '#0fa';
                 ctx.font = 'bold 10px Courier New';
                 ctx.fillText(d.l, lx, ly);
 
-                // Value
-                const valStr = valRaw.toFixed(1);
-                ctx.fillStyle = '#fff';
+                ctx.fillStyle = status === 'val-nodata' ? '#2a3a44' : '#fff';
                 ctx.font = '10px Courier New';
-                ctx.fillText(valStr, lx, ly + 10);
+                ctx.fillText(valRaw === null ? '—' : valRaw.toFixed(1), lx, ly + 10);
             });
 
-            // 5. CENTER STATUS
             ctx.beginPath();
             ctx.arc(0, 0, 4, 0, Math.PI * 2);
             ctx.fillStyle = '#fff';
             ctx.fill();
-
-            // Subtle "Radar Scanner" effect
             const scanA = (t * 1.5) % (Math.PI * 2);
             ctx.beginPath();
             ctx.moveTo(0, 0);
@@ -870,13 +1475,13 @@
 
             stars.forEach(s => {
                 const tw = Math.sin(t * s.twinkle * 15 + s.x) * 0.2;
-                ctx.fillStyle = `rgba(180,255,220,${Math.max(0.1, s.baseAlpha + tw)})`;
+                ctx.fillStyle = 'rgba(180,255,220,' + Math.max(0.1, s.baseAlpha + tw) + ')';
                 ctx.fillRect(s.x, s.y, s.size, s.size);
             });
 
             formulaObjs.forEach(f => {
-                f.alpha = Math.sin(t * 0.4 + f.phase) * 0.5 + 0.5;
-                ctx.fillStyle = `rgba(100,255,200,${f.alpha * 0.2})`;
+                const alpha = Math.sin(t * 0.4 + f.phase) * 0.5 + 0.5;
+                ctx.fillStyle = 'rgba(100,255,200,' + alpha * 0.2 + ')';
                 ctx.font = '14px Courier New';
                 ctx.fillText(f.text, f.x + Math.sin(t * 0.5 + f.phase) * 30, f.y + Math.cos(t * 0.5 + f.phase) * 20);
             });
@@ -887,76 +1492,58 @@
                 const w = 160, h = 60;
                 const x1 = canvas.width - 200;
                 const x2 = canvas.width - 400;
-
-                drawGraphHelper('S&P500', histories.sp500, x1, 80, w, h, '#0fa', 5, '%');
-                drawGraphHelper('VIX', histories.vix, x1, 160, w, h, '#f0f', 50, '');
-                drawGraphHelper('INFLATION', histories.inflation, x1, 240, w, h, '#ff8c00', 8, '%');
-                drawGraphHelper('SENTIMENT', histories.sentiment, x1, 320, w, h, '#0f0', 100, '');
-
-                drawGraphHelper('BTC', histories.btc, x2, 80, w, h, '#f80', 100000, '$');
-                drawGraphHelper('GOLD', histories.gold, x2, 160, w, h, '#ffd700', 2500, '$');
-                drawGraphHelper('USD', histories.usd, x2, 240, w, h, '#0ff', 120, '');
-                drawGraphHelper('YIELD', histories.yield, x2, 320, w, h, '#0f0', 1, '%');
+                drawGraphHelper('S&P500 %', histories.sp500, x1, 80, w, h, '#0fa', '%');
+                drawGraphHelper('VIX', histories.vix, x1, 160, w, h, '#f0f', '');
+                drawGraphHelper('INFL %', histories.infl, x1, 240, w, h, '#ff8c00', '%');
+                drawGraphHelper('F&G', histories.fng, x1, 320, w, h, '#0f0', '');
+                drawGraphHelper('BTC $', histories.btc, x2, 80, w, h, '#f80', '$');
+                drawGraphHelper('GOLD $', histories.gold, x2, 160, w, h, '#ffd700', '$');
+                drawGraphHelper('PUT/CALL', histories.pc, x2, 240, w, h, '#0ff', '');
+                drawGraphHelper('10Y-2Y %', histories.curve, x2, 320, w, h, '#0f0', '%');
             }
 
-            // Subtle Background Network
             const nodeCount = 10;
             const cx = canvas.width / 2 + (canvas.width > 900 ? 100 : 0);
             const cy = canvas.height / 2;
             const nodes = [];
-
             for (let i = 0; i < nodeCount; i++) {
                 const angle = (i / nodeCount) * Math.PI * 2 + t * 0.05;
                 const distance = 300;
-                nodes.push({
-                    x: cx + Math.cos(angle) * distance,
-                    y: cy + Math.sin(angle) * distance,
-                    activity: Math.sin(t + i) * 0.5 + 0.5
-                });
+                nodes.push({ x: cx + Math.cos(angle) * distance, y: cy + Math.sin(angle) * distance, activity: Math.sin(t + i) * 0.5 + 0.5 });
             }
-
             nodes.forEach((node, i) => {
                 const next = nodes[(i + 1) % nodes.length];
                 ctx.beginPath();
                 ctx.moveTo(node.x, node.y);
                 ctx.lineTo(next.x, next.y);
-                ctx.strokeStyle = `rgba(0, 255, 170, ${0.05 * node.activity})`;
+                ctx.strokeStyle = 'rgba(0, 255, 170, ' + 0.05 * node.activity + ')';
                 ctx.stroke();
             });
 
-            // Economic phrases
             const phrases = [
-                { text: "ринки дихають", x: 0.15, y: 0.25, phase: 0 },
-                { text: "капітал тече", x: 0.75, y: 0.35, phase: 1.5 },
-                { text: "волатильність зростає", x: 0.25, y: 0.65, phase: 3 },
-                { text: "ліквідність змінюється", x: 0.85, y: 0.55, phase: 4.5 },
-                { text: "індекси коливаються", x: 0.45, y: 0.15, phase: 6 },
-                { text: "валюти рухаються", x: 0.65, y: 0.75, phase: 7.5 }
+                { text: 'ринки дихають', x: 0.15, y: 0.25, phase: 0 },
+                { text: 'капітал тече', x: 0.75, y: 0.35, phase: 1.5 },
+                { text: 'волатильність зростає', x: 0.25, y: 0.65, phase: 3 },
+                { text: 'ліквідність змінюється', x: 0.85, y: 0.55, phase: 4.5 },
+                { text: 'дані — з офіційних джерел', x: 0.45, y: 0.15, phase: 6 },
+                { text: 'без фейків', x: 0.65, y: 0.75, phase: 7.5 }
             ];
-
             const phraseDuration = 9;
             const fadeTime = 2;
-
             phrases.forEach(phrase => {
                 const phraseTime = (t + phrase.phase) % phraseDuration;
                 const phraseProgress = phraseTime / phraseDuration;
-
                 let phraseAlpha = 0;
-                if (phraseProgress < fadeTime / phraseDuration) {
-                    phraseAlpha = (phraseProgress / (fadeTime / phraseDuration));
-                } else if (phraseProgress > 1 - (fadeTime / phraseDuration)) {
-                    phraseAlpha = ((1 - phraseProgress) / (fadeTime / phraseDuration));
-                } else {
-                    phraseAlpha = 1;
-                }
-
+                if (phraseProgress < fadeTime / phraseDuration) phraseAlpha = phraseProgress / (fadeTime / phraseDuration);
+                else if (phraseProgress > 1 - (fadeTime / phraseDuration)) phraseAlpha = (1 - phraseProgress) / (fadeTime / phraseDuration);
+                else phraseAlpha = 1;
                 if (phraseAlpha > 0.01) {
                     ctx.save();
-                    ctx.fillStyle = `rgba(100, 255, 200, ${phraseAlpha * 0.25})`;
+                    ctx.fillStyle = 'rgba(100, 255, 200, ' + phraseAlpha * 0.25 + ')';
                     ctx.font = canvas.width < 768 ? '11px Courier New' : '13px Courier New';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
-                    ctx.shadowColor = `rgba(0, 255, 170, ${phraseAlpha * 0.4})`;
+                    ctx.shadowColor = 'rgba(0, 255, 170, ' + phraseAlpha * 0.4 + ')';
                     ctx.shadowBlur = 10;
                     const px = phrase.x * canvas.width;
                     const py = phrase.y * canvas.height;
@@ -968,7 +1555,30 @@
 
             requestAnimationFrame(loop);
         }
+
+        /* ============================================================
+           СТАРТ
+           ============================================================ */
+        async function boot() {
+            dataDiv.innerHTML = '<div class="category">INIT SEQUENCE</div>' +
+                '<div class="row"><span class="label">· серверний шар /api/* (статика + проксі)</span><span class="val">…</span></div>' +
+                '<div class="row"><span class="label">· прямі CORS-джерела: крипто, НБУ, F&G</span><span class="val">…</span></div>' +
+                '<div class="row"><span class="label">· Yahoo Finance через сервер/проксі-ланцюг</span><span class="val">…</span></div>' +
+                '<div class="row"><span class="label">· ФРС H.4.1 + H.6 + EFFR + BEA + CBOE</span><span class="val">…</span></div>' +
+                '<div class="row"><span class="label">· правило: ніяких заглушок, тільки реальні дані</span><span class="val val-safe">OK</span></div>';
+
+            await Promise.all([liveCycle(), macroCycle()]);
+            renderData();
+            updateHeatmap();
+
+            setInterval(async () => { await liveCycle(); renderData(); updateHeatmap(); }, CONFIG.REFRESH_LIVE_MS);
+            setInterval(async () => { await macroCycle(); renderData(); updateHeatmap(); }, CONFIG.REFRESH_MACRO_MS);
+            setInterval(() => { renderSourcesPanel(); }, 30000);
+            setTimeout(async () => { await Promise.all([liveCycle(), macroCycle()]); renderData(); updateHeatmap(); }, 5000);
+        }
+
         loop();
+        boot();
     </script>
 </body>
 
