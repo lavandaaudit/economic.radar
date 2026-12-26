@@ -107,23 +107,18 @@
             top: 80px;
             right: 640px;
             display: grid;
-            grid-template-columns: repeat(10, 13px);
+            grid-template-columns: repeat(7, 14px);
             gap: 2px;
             opacity: 0.9;
             pointer-events: none;
         }
 
         .heatcell {
-            width: 13px;
-            height: 13px;
+            width: 14px;
+            height: 14px;
             background: #0f0;
             border: 1px solid #333;
             transition: background 0.3s;
-        }
-
-        .heatcell.empty {
-            background: #06090c;
-            border-color: #101820;
         }
 
         #clock {
@@ -343,12 +338,12 @@
                 transform: translateX(-50%);
                 right: auto;
                 top: auto;
-                grid-template-columns: repeat(10, 8px);
+                grid-template-columns: repeat(7, 10px);
             }
 
             .heatcell {
-                width: 8px;
-                height: 8px;
+                width: 10px;
+                height: 10px;
             }
 
             #clock {
@@ -383,13 +378,13 @@
             }
 
             #heatmap {
-                grid-template-columns: repeat(5, 8px);
+                grid-template-columns: repeat(5, 9px);
                 bottom: 70px;
             }
 
             .heatcell {
-                width: 8px;
-                height: 8px;
+                width: 9px;
+                height: 9px;
             }
 
             .category {
@@ -405,7 +400,7 @@
 
     <div id="ui-layer">
         <div id="hud">ECONOMIC.RADAR</div>
-        <div id="hud-sub">10 категорій · 49 метрик · real-time · 0 фейків · тільки швидкі джерела</div>
+        <div id="hud-sub">global markets · official sources only · 0 fake values</div>
         <div id="status">ініціалізація...</div>
         <div id="banner"></div>
 
@@ -424,156 +419,76 @@
     <script>
         /* ============================================================
            CONFIG — все налаштування в одному місці
-           Концепція: ТОЛЬКО швидкі real-time джерела (60с цикл).
-           Повільна макростатистика (FRED/BEA/H.4.1/H.6) прибрана.
+           Архітектура v2: ТІЛЬКИ ПРЯМІ CORS-ДЖЕРЕЛА (без проксі-пулу).
+           Кожне джерело перевірене на CORS з браузера (2025-12).
            ============================================================ */
         const CONFIG = {
-            REFRESH_LIVE_MS: 60000,      // один цикл оновлення всього
+            REFRESH_LIVE_MS: 60000,      // живі ринки (крипта, золото, FX, F&G)
+            REFRESH_MACRO_MS: 600000,    // макростатистика (H.15/H.4.1, BEA, IMF, НБУ)
+            REFRESH_RETRY_MS: 180000,    // докатка серій, що не пройшли
             FETCH_TIMEOUT: 12000,
-            MAX_PROXY_TRIES: 3,
-            WAVE_STAGGER: 600,
-            // Для статичного розгортання (GitHub Pages): безкоштовний ключ corsproxy.io
-            // https://console.corsproxy.io/ — у прев'ю працює серверний проксі, ключ не потрібен.
-            CORSPROXY_KEY: '',
-            CUSTOM_PROXY: ''
+            DIRECT_RETRIES: 2,           // ретраї прямих запитів (транзитні збої)
+            STAGGER_MS: 280,             // пауза між макро-запитами
+            // Аварійний вихід: свій CORS-проксі, напр. 'https://my-worker/?url='
+            // Порожньо = радар працює виключно на прямих CORS-джерелах.
+            CUSTOM_PROXY: '',
+            CACHE_PREFIX: 'er2:',
+            // TTL кешу серій (localStorage), щоб не бомбити офіційні API
+            TTL_HEAVY: 12 * 3600e3,      // важкі CSV (H.15)
+            TTL_MACRO: 3 * 3600e3,       // макро-JSON
+            TTL_MONTHLY: 24 * 3600e3     // місячні серії (IMF, НБУ-макро)
         };
 
         /* ============================================================
-           СЕРВЕРНИЙ ШАР — same-origin /api/* (найнадійніший канал).
-           У прев'ю сервер стоїть поруч; на GitHub Pages його немає —
-           тоді /api/* відповість 404 і система чесно відкотиться
-           на пул зовнішніх проксі + прямі CORS-джерела.
+           STORAGE (localStorage): останні валідні значення + кеш серій.
+           Після перезавантаження сторінки радар показує кеш з віком.
            ============================================================ */
-        let SRV_OK = null; // null = ще не перевірено
-
-        async function srvAPI(path) {
-            try {
-                const r = await fetchTimeout(path, CONFIG.FETCH_TIMEOUT);
-                if (r.status === 404) { SRV_OK = false; return null; }
-                const j = await r.json();
-                if (SRV_OK === null) SRV_OK = true;
-                return (j && j.ok) ? j.data : null;
-            } catch (e) {
-                if (SRV_OK === null) SRV_OK = false;
-                return null;
+        const store = {
+            get(k) {
+                try {
+                    const t = localStorage.getItem(CONFIG.CACHE_PREFIX + k);
+                    return t ? JSON.parse(t) : null;
+                } catch (e) { return null; }
+            },
+            set(k, v) {
+                try { localStorage.setItem(CONFIG.CACHE_PREFIX + k, JSON.stringify(v)); } catch (e) { /* переповнення — ігноруємо */ }
             }
-        }
-
-        // raw-текст через серверний проксі (не JSON!)
-        async function srvProxy(url, kind) {
-            try {
-                const r = await fetchTimeout('/api/proxy?url=' + encodeURIComponent(url), CONFIG.FETCH_TIMEOUT);
-                if (r.status === 404) { SRV_OK = false; return null; }
-                if (!r.ok) return null; // сервер живий, але upstream не пройшов
-                if (SRV_OK === null) SRV_OK = true;
-                const txt = await r.text();
-                return parseAs(txt, kind);
-            } catch (e) {
-                if (SRV_OK === null) SRV_OK = false;
-                return null;
-            }
-        }
-
-        /* ============================================================
-           ПУЛ ЗОВНІШНІХ ПРОКСІ (fallback для статичного хостингу)
-           ============================================================ */
-        const PROXIES = [
-            {
-                id: 'allorigins-raw', name: 'allorigins/raw',
-                build: u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
-                ok: 0, fail: 0, lat: null, lastOk: null
-            },
-            {
-                id: 'codetabs', name: 'codetabs',
-                build: u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u),
-                ok: 0, fail: 0, lat: null, lastOk: null
-            },
-            {
-                id: 'corsproxy', name: 'corsproxy.io',
-                build: u => 'https://corsproxy.io/?url=' + encodeURIComponent(u) + (CONFIG.CORSPROXY_KEY ? '&key=' + CONFIG.CORSPROXY_KEY : ''),
-                ok: 0, fail: 0, lat: null, lastOk: null
-            },
-            {
-                id: 'workers', name: 'cors.workers.dev',
-                build: u => 'https://test.cors.workers.dev/?' + u,
-                ok: 0, fail: 0, lat: null, lastOk: null
-            },
-            {
-                id: 'cors-eu', name: 'cors.eu.org',
-                build: u => 'https://cors.eu.org/' + u,
-                ok: 0, fail: 0, lat: null, lastOk: null
-            },
-            {
-                id: 'allorigins-get', name: 'allorigins/get',
-                build: u => 'https://api.allorigins.win/get?url=' + encodeURIComponent(u),
-                unwrap: txt => { try { const j = JSON.parse(txt); return (j && typeof j.contents === 'string') ? j.contents : null; } catch (e) { return null; } },
-                ok: 0, fail: 0, lat: null, lastOk: null
-            }
-        ];
-        if (CONFIG.CUSTOM_PROXY) {
-            PROXIES.unshift({ id: 'custom', name: 'custom proxy', build: u => CONFIG.CUSTOM_PROXY + encodeURIComponent(u), ok: 0, fail: 0, lat: null, lastOk: null });
-        }
-
-        // Хости, що самі віддають CORS-заголовок → напряму, без проксі
-        const DIRECT_HOSTS = [
-            'api.coingecko.com', 'api.binance.com', 'fapi.binance.com',
-            'api.exchange.coinbase.com', 'api.alternative.me',
-            'bank.gov.ua', 'open.er-api.com', 'api.frankfurter.dev'
-        ];
-        const hostOf = u => { try { return new URL(u).host; } catch (e) { return ''; } };
-
-        /* ============================================================
-           РЕЄСТР ДЖЕРЕЛ (тільки швидкі)
-           ============================================================ */
-        const SOURCES = {
-            yahoo: { name: 'Yahoo Finance', via: 'srv/proxy', status: 'idle', last: null, err: 0 },
-            cboe: { name: 'CBOE (Put/Call)', via: 'server', status: 'idle', last: null, err: 0 },
-            nyfed: { name: 'ФРБ Нью-Йорка (EFFR)', via: 'server', status: 'idle', last: null, err: 0 },
-            coingecko: { name: 'CoinGecko', via: 'direct', status: 'idle', last: null, err: 0 },
-            binance: { name: 'Binance (spot+fapi)', via: 'direct', status: 'idle', last: null, err: 0 },
-            coinbase: { name: 'Coinbase', via: 'direct', status: 'idle', last: null, err: 0 },
-            fng: { name: 'alternative.me (F&G)', via: 'direct', status: 'idle', last: null, err: 0 },
-            nbu: { name: 'НБУ (bank.gov.ua)', via: 'direct', status: 'idle', last: null, err: 0 },
-            frankfurter: { name: 'ECB (форекс-фолбек)', via: 'direct', status: 'idle', last: null, err: 0 },
-            erapi: { name: 'ExchangeRate-API (фолбек)', via: 'direct', status: 'idle', last: null, err: 0 }
         };
 
         /* ============================================================
-           Стан метрик. НІЯКИХ заглушок: немає даних → NO DATA.
+           HOST-ДИСЦИПЛІНА: cooldown на хост при 429/мережевих збої,
+           щоб не долбити API, що лімітує запити
            ============================================================ */
-        const M = {};
+        const hostState = {};
+        function hostOf(u) { try { return new URL(u).host; } catch (e) { return ''; } }
+        function hostBlocked(h) { return hostState[h] && Date.now() < hostState[h].until; }
+        function noteHostOk(h) { hostState[h] = { until: 0, fails: 0 }; }
+        function noteHostFail(h, status) {
+            const st = hostState[h] || (hostState[h] = { until: 0, fails: 0 });
+            st.fails++;
+            // 429/5xx/мережа → наростаючий cooldown до 5 хв
+            const ms = Math.min(5 * 60e3, 30e3 * Math.pow(2, st.fails - 1));
+            st.until = Date.now() + (status === 429 || status >= 500 || status === 0 ? ms : 15e3);
+        }
 
         /* ============================================================
-           FETCH ENGINE: server-proxy → direct → зовнішній пул
+           FETCH ENGINE: прямий CORS (з ретраями) → CUSTOM_PROXY (опція)
            ============================================================ */
-        const sticky = {};
-        function proxyScore(p) {
-            const total = p.ok + p.fail;
-            return total === 0 ? 0.5 : p.ok / total;
-        }
-        function orderedProxies(host) {
-            const list = PROXIES.slice();
-            list.sort((a, b) => {
-                if (sticky[host] === a.id) return -1;
-                if (sticky[host] === b.id) return 1;
-                const d = proxyScore(b) - proxyScore(a);
-                if (d !== 0) return d;
-                const la = a.lat === null ? 9999 : a.lat, lb = b.lat === null ? 9999 : b.lat;
-                return la - lb;
-            });
-            return list;
-        }
         function fetchTimeout(url, ms) {
             const ctl = new AbortController();
             const t = setTimeout(() => ctl.abort(), ms);
             return fetch(url, { signal: ctl.signal, cache: 'no-store', headers: { 'Accept': '*/*' } })
                 .finally(() => clearTimeout(t));
         }
+
         function parseAs(txt, kind) {
             if (txt === null || txt === undefined) return null;
             txt = String(txt).replace(/^\uFEFF/, '').trim();
             if (!txt) return null;
-            if (kind === 'json') { try { return JSON.parse(txt); } catch (e) { return null; } }
+            if (kind === 'json') {
+                if (/<(!doctype|html)/i.test(txt.slice(0, 100))) return null;
+                try { return JSON.parse(txt); } catch (e) { return null; }
+            }
             if (kind === 'csv') {
                 if (txt.length < 5 || /<(!doctype|html)/i.test(txt.slice(0, 200))) return null;
                 return txt;
@@ -581,75 +496,109 @@
             return txt;
         }
 
-        // Головний фетч: 1) серверний проксі (якщо є) 2) прямий CORS 3) зовнішній пул
-        async function smartFetch(url, kind, opts) {
+        async function smartFetch(url, kind) {
             kind = kind || 'json';
-            opts = opts || {};
             const host = hostOf(url);
+            if (hostBlocked(host)) return null;
 
-            // 1. серверний /api/proxy — для хостів без CORS
-            if (SRV_OK !== false && !DIRECT_HOSTS.includes(host)) {
-                const data = await srvProxy(url, kind);
-                if (data !== null) return { data: data, via: 'server' };
-                if (SRV_OK === true) {
-                    // сервер живий, але цей URL не пройшов — зовнішні проксі не допоможуть
-                    return null;
-                }
-            }
-
-            // 2. прямий запит (CORS-хости)
-            if (DIRECT_HOSTS.includes(host)) {
+            // 1. прямий CORS-запит (усі джерела радара мають CORS-заголовок)
+            for (let a = 0; a <= CONFIG.DIRECT_RETRIES; a++) {
                 try {
                     const r = await fetchTimeout(url, CONFIG.FETCH_TIMEOUT);
                     if (r.ok) {
-                        let txt = await r.text();
-                        const data = parseAs(txt, kind);
-                        if (data !== null) return { data: data, via: 'direct' };
+                        const data = parseAs(await r.text(), kind);
+                        if (data !== null) { noteHostOk(host); return { data: data, via: 'direct' }; }
+                        noteHostFail(host, 500);
+                    } else {
+                        noteHostFail(host, r.status);
+                        if (r.status === 400 || r.status === 401 || r.status === 403 || r.status === 404) break; // без ретраїв
                     }
-                } catch (e) { /* → пул проксі (якщо дозволено) */ }
-                if (opts.pool === false) return null; // CORS-джерело не врятують зовнішні проксі
+                } catch (e) {
+                    noteHostFail(host, 0);
+                }
+                if (a < CONFIG.DIRECT_RETRIES) await sleep(400 * (a + 1));
             }
 
-            // 3. зовнішній пул проксі (статичний хостинг)
-            const chain = orderedProxies(host).slice(0, CONFIG.MAX_PROXY_TRIES);
-            for (const p of chain) {
-                const t0 = performance.now();
+            // 2. свій проксі (якщо користувач вказав у CONFIG.CUSTOM_PROXY)
+            if (CONFIG.CUSTOM_PROXY) {
                 try {
-                    const r = await fetchTimeout(p.build(url), CONFIG.FETCH_TIMEOUT);
-                    if (!r.ok) throw new Error('HTTP ' + r.status);
-                    let txt = await r.text();
-                    if (p.unwrap) txt = p.unwrap(txt);
-                    const data = parseAs(txt, kind);
-                    if (data === null) throw new Error('parse');
-                    p.ok++; p.lastOk = Date.now();
-                    p.lat = p.lat === null ? (performance.now() - t0) : Math.round(p.lat * 0.7 + (performance.now() - t0) * 0.3);
-                    sticky[host] = p.id;
-                    return { data: data, via: p.id };
-                } catch (e) { p.fail++; }
+                    const r = await fetchTimeout(CONFIG.CUSTOM_PROXY + encodeURIComponent(url), CONFIG.FETCH_TIMEOUT);
+                    if (r.ok) {
+                        const data = parseAs(await r.text(), kind);
+                        if (data !== null) return { data: data, via: 'custom' };
+                    }
+                } catch (e) { /* чесно віддаємо null */ }
             }
             return null;
+        }
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        /* ============================================================
+           КЕШ СЕРІЙ: важкі офіційні серії качаємо рідко (TTL),
+           у localStorage лежить тільки хвіст рядків (до 40)
+           ============================================================ */
+        const DBN = 'https://api.db.nomics.world/v22/series/';
+
+        function markDbn(t) { const s = SOURCES.dbn; s.status = 'live'; s.last = Math.max(s.last || 0, t || Date.now()); }
+
+        async function dbnCsv(path, ttl) {
+            const key = 'dc:' + path;
+            const c = store.get(key);
+            if (c && Date.now() - c.fetched < ttl) { markDbn(c.fetched); return c.rows; }
+            const r = await smartFetch(DBN + path + '.csv?observations=1', 'csv');
+            if (!r || typeof r.data !== 'string') return c ? c.rows : null;
+            const rows = csvSeries(r.data);
+            if (!rows.length) return c ? c.rows : null;
+            store.set(key, { fetched: Date.now(), rows: rows.slice(-40) });
+            markDbn(Date.now());
+            return rows;
+        }
+
+        async function dbnJson(path, ttl) {
+            const key = 'dj:' + path;
+            const c = store.get(key);
+            if (c && Date.now() - c.fetched < ttl) { markDbn(c.fetched); return c.rows; }
+            const r = await smartFetch(DBN + path + '?observations=1', 'json');
+            const doc = r && r.data && r.data.series && r.data.series.docs && r.data.series.docs[0];
+            if (!doc || !doc.period) return c ? c.rows : null;
+            const rows = doc.period.map((p, i) => ({ date: String(p), v: doc.value[i] }))
+                .filter(x => x.v !== null && x.v !== undefined && !isNaN(parseFloat(x.v)));
+            if (!rows.length) return c ? c.rows : null;
+            store.set(key, { fetched: Date.now(), rows: rows.slice(-40) });
+            markDbn(Date.now());
+            return rows;
+        }
+
+        async function jsonCached(key, url, ttl) {
+            const k = 'j:' + key;
+            const c = store.get(k);
+            if (c && Date.now() - c.fetched < ttl) return c.data;
+            const r = await smartFetch(url, 'json');
+            if (!r) return c ? c.data : null;
+            store.set(k, { fetched: Date.now(), data: r.data });
+            return r.data;
         }
 
         /* ============================================================
            ПАРСЕРИ
            ============================================================ */
-        function yahooChart(sym, range) {
-            return 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) +
-                '?range=' + (range || '1d') + '&interval=1d';
+        // DBnomics CSV: "period,value" (перша лінка — заголовок)
+        function csvSeries(text) {
+            return String(text).trim().split(/\r?\n/).slice(1)
+                .map(r => r.split(','))
+                .filter(p => p.length >= 2 && p[1].trim() !== '' && p[1].trim() !== '.' && !isNaN(parseFloat(p[1])))
+                .map(p => ({ date: p[0].trim(), v: parseFloat(p[1]) }));
         }
-        function parseYahoo(json) {
-            try {
-                const res = json.chart.result[0];
-                const m = res.meta;
-                const price = m.regularMarketPrice;
-                const prev = m.chartPreviousClose || m.previousClose || price;
-                return {
-                    price: price,
-                    chg: ((price - prev) / prev) * 100,
-                    closes: (res.indicators.quote[0].close || []).filter(x => x !== null && x !== undefined && !isNaN(x)),
-                    ts: m.regularMarketTime ? m.regularMarketTime * 1000 : Date.now()
-                };
-            } catch (e) { return null; }
+        function lastOf(rows) { return rows && rows.length ? rows[rows.length - 1] : null; }
+
+        /* PCE YoY з квартальних SAAR: методологія BEA */
+        function pceYoYFromQ(rows) {
+            const vals = rows.filter(x => x.v !== null && !isNaN(x.v)).slice(-4);
+            if (vals.length < 4) return null;
+            let prod = 1;
+            vals.forEach(x => { prod *= Math.pow(1 + x.v / 100, 0.25); });
+            return { date: vals[vals.length - 1].date, v: parseFloat(((prod - 1) * 100).toFixed(1)) };
         }
 
         /* Реалізована волатильність σ(log-ret) × √252 */
@@ -666,11 +615,47 @@
             return Math.sqrt(varr) * Math.sqrt(252) * 100;
         }
 
+        /* DXY-проксі з офіційних курсів ECB (Frankfurter):
+           50.14348112 × EURUSD^-0.576 × USDJPY^0.136 × GBPUSD^-0.119
+           × USDCAD^0.091 × USDSEK^0.042 × USDCHF^0.036 */
+        function dxyFromRates(rt) {
+            const num = (x) => (typeof x === 'number' && x > 0) ? x : null;
+            const eur = num(rt.EUR), gbp = num(rt.GBP), jpy = num(rt.JPY),
+                cad = num(rt.CAD), sek = num(rt.SEK), chf = num(rt.CHF);
+            if (!eur || !gbp || !jpy || !cad || !sek || !chf) return null;
+            const eurUsd = 1 / eur, gbpUsd = 1 / gbp;
+            return 50.14348112 *
+                Math.pow(eurUsd, -0.576) * Math.pow(jpy, 0.136) * Math.pow(gbpUsd, -0.119) *
+                Math.pow(cad, 0.091) * Math.pow(sek, 0.042) * Math.pow(chf, 0.036);
+        }
+
         /* ============================================================
-           МЕТРИКИ: 10 швидких категорій · 49 метрик · real-time
-           Пороги двонаправлені (вгору та вниз).
+           РЕЄСТР ДЖЕРЕЛ (панель DATA SOURCES)
            ============================================================ */
-        const SRC_BADGE = { yahoo: 'YF', cboe: 'CBOE', nyfed: 'NYFED', coingecko: 'CG', binance: 'BIN', coinbase: 'CB', fng: 'FNG', nbu: 'НБУ', calc: 'CALC', frankfurter: 'ECB', erapi: 'ER-API' };
+        const SOURCES = {
+            nbu: { name: 'НБУ (bank.gov.ua)', via: 'direct', status: 'idle', last: null, err: 0 },
+            dbn: { name: 'DBnomics (BEA·FED·IMF)', via: 'direct', status: 'idle', last: null, err: 0 },
+            nyfed: { name: 'ФРБ Нью-Йорка (EFFR)', via: 'direct', status: 'idle', last: null, err: 0 },
+            treasury: { name: 'US Treasury (TGA)', via: 'direct', status: 'idle', last: null, err: 0 },
+            ecb: { name: 'ECB Data Portal', via: 'direct', status: 'idle', last: null, err: 0 },
+            fxecb: { name: 'Frankfurter (ECB FX)', via: 'direct', status: 'idle', last: null, err: 0 },
+            wb: { name: 'World Bank', via: 'direct', status: 'idle', last: null, err: 0 },
+            binance: { name: 'Binance (spot)', via: 'direct', status: 'idle', last: null, err: 0 },
+            coingecko: { name: 'CoinGecko', via: 'direct', status: 'idle', last: null, err: 0 },
+            coinbase: { name: 'Coinbase', via: 'direct', status: 'idle', last: null, err: 0 },
+            fng: { name: 'alternative.me (F&G)', via: 'direct', status: 'idle', last: null, err: 0 },
+            erapi: { name: 'ExchangeRate-API (фолбек)', via: 'direct', status: 'idle', last: null, err: 0 }
+        };
+
+        /* ============================================================
+           Стан метрик. НІЯКИХ заглушок: немає даних → NO DATA.
+           ============================================================ */
+        const M = {};
+
+        /* ============================================================
+           МЕТРИКИ: пороги (обидва напрями) + категорії
+           ============================================================ */
+        const SRC_BADGE = { coingecko: 'CG', binance: 'BIN', coinbase: 'CB', fng: 'FNG', nbu: 'НБУ', nyfed: 'NYFED', dbn: 'DBN', imf: 'IMF', wb: 'WB', treasury: 'UST', ecb: 'ECB', fxecb: 'ECB-FX', calc: 'CALC', erapi: 'ER-API' };
 
         function getColorClass(v, thr) {
             if (v === null || v === undefined || isNaN(parseFloat(v))) return 'val-nodata';
@@ -696,79 +681,18 @@
 
         const CATEGORIES = [
             {
-                title: 'US EQUITIES', srcNote: 'Yahoo · live',
+                title: 'FOREX · ВАЛЮТИ', srcNote: 'ECB FX (Frankfurter) · НБУ · CALC',
                 rows: [
-                    { key: 'sp500_chg', label: 'S&P 500 Δ', unit: '%', d: 2, thr: { danger_neg: -3, warn_neg: -2, watch_neg: -1 } },
-                    { key: 'nasdaq_chg', label: 'NASDAQ Δ', unit: '%', d: 2, thr: { danger_neg: -4, warn_neg: -2.5, watch_neg: -1.5 } },
-                    { key: 'dow_chg', label: 'DOW Δ', unit: '%', d: 2, thr: { danger_neg: -2.5, warn_neg: -1.8, watch_neg: -1 } },
-                    { key: 'rut_chg', label: 'RUSSELL 2000 Δ', unit: '%', d: 2, thr: { danger_neg: -4, warn_neg: -2.5, watch_neg: -1.5 } }
-                ]
-            },
-            {
-                title: 'GLOBAL EQUITIES', srcNote: 'Yahoo · live',
-                rows: [
-                    { key: 'n225_chg', label: 'NIKKEI 225 Δ', unit: '%', d: 2, thr: { danger_neg: -4, warn_neg: -2.5, watch_neg: -1.5 } },
-                    { key: 'dax_chg', label: 'DAX Δ', unit: '%', d: 2, thr: { danger_neg: -3.5, warn_neg: -2.2, watch_neg: -1.4 } },
-                    { key: 'ftse_chg', label: 'FTSE 100 Δ', unit: '%', d: 2, thr: { danger_neg: -3, warn_neg: -2, watch_neg: -1.2 } },
-                    { key: 'hsi_chg', label: 'HANG SENG Δ', unit: '%', d: 2, thr: { danger_neg: -4, warn_neg: -2.5, watch_neg: -1.5 } }
-                ]
-            },
-            {
-                title: 'VOLATILITY', srcNote: 'Yahoo · розрахунки',
-                rows: [
-                    { key: 'vix', label: 'VIX', unit: '', d: 1, thr: { danger: 40, warn: 30, watch: 20 } },
-                    { key: 'vix_term', label: 'VIX Term (VIX/VIX3M−1)', unit: '%', d: 1, thr: { danger: 10, warn: 5, watch: 2 } },
-                    { key: 'skew', label: 'CBOE SKEW', unit: '', d: 1, thr: { danger: 160, warn: 150, watch: 140 } },
-                    { key: 'move', label: 'MOVE (облігації)', unit: '', d: 0, thr: { danger: 120, warn: 100, watch: 90 } },
-                    { key: 'realized_vol', label: 'Realized Vol 21d', unit: '%', d: 1, thr: { danger: 35, warn: 25, watch: 18 } },
-                    { key: 'vol_premium', label: 'Vol Premium (VIX−RV)', unit: '%', d: 1, thr: { danger_neg: -5, warn_neg: -3 } }
-                ]
-            },
-            {
-                title: 'FOREX', srcNote: 'Yahoo · НБУ · ECB',
-                rows: [
-                    { key: 'usd_index', label: 'USD Index (DXY)', unit: '', d: 2, thr: { danger: 115, warn: 110, watch: 106, danger_neg: 95, warn_neg: 98 } },
+                    { key: 'usd_index', label: 'USD Index (DXY proxy)', unit: '', d: 2, thr: { danger: 115, warn: 110, watch: 106 } },
                     { key: 'eur_usd', label: 'EUR/USD', unit: '', d: 4, thr: { danger_neg: 1.00, warn_neg: 1.04, watch_neg: 1.07 } },
                     { key: 'gbp_usd', label: 'GBP/USD', unit: '', d: 4, thr: { danger_neg: 1.16, warn_neg: 1.20, watch_neg: 1.24 } },
-                    { key: 'usd_jpy', label: 'USD/JPY', unit: '', d: 2, thr: { danger: 160, warn: 155, watch: 148, danger_neg: 130, warn_neg: 135 } },
+                    { key: 'usd_jpy', label: 'USD/JPY', unit: '', d: 2, thr: { danger: 160, warn: 155, watch: 148 } },
                     { key: 'usd_uah', label: 'USD/UAH (НБУ)', unit: ' ₴', d: 4, thr: { danger: 50, warn: 47, watch: 45 } },
                     { key: 'eur_uah', label: 'EUR/UAH (НБУ)', unit: ' ₴', d: 4, thr: { danger: 55, warn: 51, watch: 49 } }
                 ]
             },
             {
-                title: 'COMMODITIES', srcNote: "Yahoo · ф'ючерси",
-                rows: [
-                    { key: 'gold', label: 'Gold (COMEX)', unit: ' $', d: 1, thr: { danger: 5000, warn: 4500, watch: 4000, danger_neg: 1500, warn_neg: 1800 } },
-                    { key: 'silver', label: 'Silver', unit: ' $', d: 2, thr: { danger: 75, warn: 60, watch: 50, danger_neg: 18, warn_neg: 22 } },
-                    { key: 'copper', label: 'Copper', unit: ' $', d: 3, thr: { danger_neg: 3.2, warn_neg: 3.7, watch_neg: 4.0, danger: 7, warn: 6 } },
-                    { key: 'oil_wti', label: 'Oil WTI', unit: ' $', d: 2, thr: { danger: 120, warn: 100, watch: 88, danger_neg: 45, warn_neg: 55 } },
-                    { key: 'oil_brent', label: 'Oil Brent', unit: ' $', d: 2, thr: { danger: 125, warn: 105, watch: 92, danger_neg: 48, warn_neg: 58 } },
-                    { key: 'natgas', label: 'Nat Gas', unit: ' $', d: 2, thr: { danger: 6, warn: 4.5, watch: 3.8 } },
-                    { key: 'wheat', label: 'Wheat', unit: ' ¢', d: 1, thr: { danger: 900, warn: 750, watch: 650, danger_neg: 400, warn_neg: 450 } }
-                ]
-            },
-            {
-                title: 'RATES & BONDS', srcNote: 'Yahoo live · NY Fed EFFR',
-                rows: [
-                    { key: 'effr', label: 'Fed Funds (EFFR)', unit: '%', d: 2, thr: { danger: 6.5, warn: 5.5, watch: 5.0, warn_neg: 2.0, danger_neg: 1.0 } },
-                    { key: 'us_3m', label: 'US 3M (T-bill)', unit: '%', d: 2, thr: { danger: 5.5, warn: 5.0, watch: 4.5 } },
-                    { key: 'us_5y', label: 'US 5Y Yield', unit: '%', d: 2, thr: { danger: 5.2, warn: 4.8, watch: 4.4 } },
-                    { key: 'us_10y', label: 'US 10Y Yield', unit: '%', d: 2, thr: { danger: 5.5, warn: 5.0, watch: 4.6 } },
-                    { key: 'us_30y', label: 'US 30Y Yield', unit: '%', d: 2, thr: { danger: 6.0, warn: 5.5, watch: 5.1 } },
-                    { key: 'yield_curve', label: 'Yield Curve 10Y−3M', unit: '%', d: 2, thr: { danger_neg: -0.5, warn_neg: -0.25, watch_neg: -0.1 } }
-                ]
-            },
-            {
-                title: 'CREDIT', srcNote: 'Yahoo ETF · live',
-                rows: [
-                    { key: 'hyg_chg', label: 'HYG (High Yield) Δ', unit: '%', d: 2, thr: { danger_neg: -2.5, warn_neg: -1.5, watch_neg: -0.8 } },
-                    { key: 'lqd_chg', label: 'LQD (Inv Grade) Δ', unit: '%', d: 2, thr: { danger_neg: -2, warn_neg: -1.2, watch_neg: -0.7 } },
-                    { key: 'tlt_chg', label: 'TLT (20+yr Treas) Δ', unit: '%', d: 2, thr: { danger: 2.5, warn: 1.5, watch: 1.0, danger_neg: -2.5, warn_neg: -1.5 } },
-                    { key: 'hy_ig', label: 'HY−IG Дивергенція', unit: '%', d: 2, thr: { danger_neg: -2, warn_neg: -1.2, watch_neg: -0.6 } }
-                ]
-            },
-            {
-                title: 'CRYPTO', srcNote: 'CoinGecko → Binance → Coinbase',
+                title: 'CRYPTO MARKETS', srcNote: 'Binance → CoinGecko → Coinbase',
                 rows: [
                     { key: 'btc_price', label: 'BTC', unit: ' $', d: 0, thr: { danger_neg: 25000, warn_neg: 32000, watch_neg: 40000 } },
                     { key: 'btc_chg', label: 'BTC 24h Δ', unit: '%', d: 2, thr: { danger_neg: -15, warn_neg: -10, watch_neg: -5 } },
@@ -778,20 +702,68 @@
                 ]
             },
             {
-                title: 'CRYPTO DERIVS', srcNote: 'Binance futures · live',
+                title: 'COMMODITIES', srcNote: 'Binance PAXG (золото) · IMF (метали)',
                 rows: [
-                    { key: 'funding_btc', label: 'Funding BTC', unit: '%', d: 3, thr: { danger: 0.05, warn: 0.03, watch: 0.015, danger_neg: -0.05, warn_neg: -0.03, watch_neg: -0.015 } },
-                    { key: 'funding_eth', label: 'Funding ETH', unit: '%', d: 3, thr: { danger: 0.05, warn: 0.03, watch: 0.015, danger_neg: -0.05, warn_neg: -0.03, watch_neg: -0.015 } },
-                    { key: 'oi_btc', label: 'Open Interest BTC', unit: ' B$', d: 2, thr: {} },
-                    { key: 'long_short', label: 'Long/Short Ratio', unit: '', d: 2, thr: { danger: 2.2, warn: 1.8, watch: 1.5, danger_neg: 0.7, warn_neg: 0.85, watch_neg: 1.0 } }
+                    { key: 'gold', label: 'Gold (PAXG)', unit: ' $', d: 1, thr: { danger_neg: 1800, warn_neg: 2000, watch_neg: 2200 } },
+                    { key: 'gold_chg', label: 'Gold 24h Δ', unit: '%', d: 2, thr: { danger_neg: -4, warn_neg: -2.5, watch_neg: -1.5 } },
+                    { key: 'copper', label: 'Copper (IMF, $/т)', unit: ' $', d: 0, thr: { danger_neg: 6500, warn_neg: 7500, watch_neg: 8500 } },
+                    { key: 'silver', label: 'Silver (IMF, $/oz)', unit: ' $', d: 2, thr: { danger_neg: 20, warn_neg: 26, watch_neg: 30 } }
                 ]
             },
             {
-                title: 'SENTIMENT', srcNote: 'CBOE · alternative.me',
+                title: 'BOND MARKETS', srcNote: 'ФРС H.15 (офіційний) · CALC',
                 rows: [
-                    { key: 'put_call', label: 'Put/Call Total (CBOE)', unit: '', d: 2, thr: { danger: 1.3, warn: 1.1, watch: 0.95, danger_neg: 0.5, warn_neg: 0.6 } },
-                    { key: 'put_call_eq', label: 'Put/Call Equity', unit: '', d: 2, thr: { danger: 1.2, warn: 1.05, watch: 0.9, danger_neg: 0.45, warn_neg: 0.55 } },
+                    { key: 'us_2y', label: 'US 2Y Yield', unit: '%', d: 2, thr: { danger: 5.3, warn: 4.9, watch: 4.5 } },
+                    { key: 'us_10y', label: 'US 10Y Yield', unit: '%', d: 2, thr: { danger: 5.5, warn: 5.0, watch: 4.6 } },
+                    { key: 'yield_curve', label: 'Yield Curve 10Y−2Y', unit: '%', d: 2, thr: { danger_neg: -0.5, warn_neg: -0.25, watch_neg: -0.1 } }
+                ]
+            },
+            {
+                title: 'MACRO US', srcNote: 'IMF CPI · BEA · World Bank',
+                rows: [
+                    { key: 'inflation', label: 'Inflation YoY (CPI)', unit: '%', d: 1, thr: { danger: 6.0, warn: 4.5, watch: 3.5 } },
+                    { key: 'pce_yoy', label: 'PCE YoY (BEA)', unit: '%', d: 1, thr: { danger: 6.0, warn: 4.5, watch: 3.5 } },
+                    { key: 'gdp_growth', label: 'Real GDP QoQ (SAAR)', unit: '%', d: 1, thr: { danger_neg: 0, warn_neg: 1.0, watch_neg: 1.8 } },
+                    { key: 'unemployment', label: 'Unemployment (WB)', unit: '%', d: 1, thr: { danger: 7.0, warn: 5.5, watch: 4.5 } }
+                ]
+            },
+            {
+                title: 'LIQUIDITY ФРС', srcNote: 'H.4.1 (DBnomics) · US Treasury',
+                rows: [
+                    { key: 'fed_balance', label: 'Fed Balance Sheet', unit: ' T$', d: 2, thr: { danger_neg: 5.5, watch_neg: 6.0 } },
+                    { key: 'reverse_repo', label: 'Reverse Repo', unit: ' T$', d: 2, thr: {} },
+                    { key: 'tga', label: 'Treasury General Acct', unit: ' T$', d: 2, thr: {} },
+                    { key: 'net_liquidity', label: 'Net Liquidity (CALC)', unit: ' T$', d: 2, thr: { danger_neg: 4.5, warn_neg: 5.0 } }
+                ]
+            },
+            {
+                title: 'CENTRAL BANKS', srcNote: 'ФРБ Нью-Йорка · ECB',
+                rows: [
+                    { key: 'fed_funds', label: 'Fed Funds (EFFR)', unit: '%', d: 2, thr: { danger: 6.5, warn: 5.5, watch: 5.0, warn_neg: 2.0, danger_neg: 1.0 } },
+                    { key: 'ecb_dfr', label: 'ECB Deposit Rate', unit: '%', d: 2, thr: {} },
+                    { key: 'ecb_mro', label: 'ECB Refi Rate', unit: '%', d: 2, thr: {} }
+                ]
+            },
+            {
+                title: 'UA MACRO (НБУ)', srcNote: 'bank.gov.ua · офіційно',
+                rows: [
+                    { key: 'nbu_rate', label: 'Облікова ставка НБУ', unit: '%', d: 1, thr: { danger: 25, warn: 20, watch: 16 } },
+                    { key: 'ua_cpi', label: 'UA Inflation YoY', unit: '%', d: 1, thr: { danger: 16, warn: 12, watch: 9 } },
+                    { key: 'ua_reserves', label: 'Резерви НБУ', unit: ' $млрд', d: 0, thr: { danger_neg: 20, warn_neg: 25, watch_neg: 30 } },
+                    { key: 'ua_m3', label: 'UA M3 YoY', unit: '%', d: 1, thr: { danger_neg: 0, watch_neg: 5 } },
+                    { key: 'ua_m3_level', label: 'UA M3 (рівень)', unit: ' трлн ₴', d: 2, thr: {} }
+                ]
+            },
+            {
+                title: 'SENTIMENT', srcNote: 'alternative.me',
+                rows: [
                     { key: 'fear_greed', label: 'Fear & Greed (крипто)', unit: '', d: 0, thr: { danger_neg: 20, warn_neg: 35, watch: 80 } }
+                ]
+            },
+            {
+                title: 'VOLATILITY', srcNote: 'розрахунок з Binance klines',
+                rows: [
+                    { key: 'btc_rv', label: 'Realized Vol BTC 21d', unit: '%', d: 1, thr: { danger: 90, warn: 65, watch: 45 } }
                 ]
             }
         ];
@@ -799,138 +771,125 @@
         const ALL_ROWS = CATEGORIES.flatMap(c => c.rows);
 
         /* ============================================================
-           ЦИКЛИ ЗАВАНТАЖЕННЯ (один швидкий цикл 60с, без повільних)
+           МЕТРИКИ-СТЕЙТ
            ============================================================ */
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-        async function fetchYahooOne(sym, range) {
-            const r = await smartFetch(yahooChart(sym, range), 'json');
-            if (!r) return null;
-            const p = parseYahoo(r.data);
-            if (!p || p.price === undefined || p.price === null) return null;
-            SOURCES.yahoo.status = 'live'; SOURCES.yahoo.last = Date.now();
-            return p;
-        }
-
-        async function fetchYahooWaves(list) {
-            const out = {};
-            for (let i = 0; i < list.length; i += 5) {
-                const wave = list.slice(i, i + 5);
-                const res = await Promise.all(wave.map(w => fetchYahooOne(w.sym, w.range)));
-                res.forEach((v, j) => { if (v !== null) out[wave[j].sym] = v; });
-                if (i + 5 < list.length) await sleep(CONFIG.WAVE_STAGGER);
-            }
-            return out;
-        }
-
         function setMetric(k, v, src, digits) {
-            if (v === null || v === undefined || isNaN(v)) return;
-            M[k] = { v: typeof v === 'number' ? parseFloat(v.toFixed(digits || 2)) : v, src: src, ts: Date.now() };
+            if (v === null || v === undefined || isNaN(parseFloat(v))) return;
+            M[k] = { v: typeof v === 'number' ? parseFloat(v.toFixed(digits || 2)) : v, src: src, ts: Date.now(), obs: null };
+            snapshotDirty = true;
         }
-
-        const Y_SYMBOLS = [
-            { sym: '^GSPC' }, { sym: '^IXIC' }, { sym: '^DJI' }, { sym: '^RUT' }, { sym: '^VIX' },
-            { sym: '^N225' }, { sym: '^GDAXI' }, { sym: '^FTSE' }, { sym: '^HSI' }, { sym: '^VIX3M' },
-            { sym: '^SKEW' }, { sym: '^MOVE' }, { sym: 'GC=F' }, { sym: 'SI=F' }, { sym: 'HG=F' },
-            { sym: 'CL=F' }, { sym: 'BZ=F' }, { sym: 'NG=F' }, { sym: 'ZW=F' }, { sym: 'DX-Y.NYB' },
-            { sym: 'EURUSD=X' }, { sym: 'GBPUSD=X' }, { sym: 'JPY=X' }, { sym: '^TNX' }, { sym: '^IRX' },
-            { sym: '^FVX' }, { sym: '^TYX' }, { sym: 'HYG' }, { sym: 'LQD' }, { sym: 'TLT' }
-        ];
-
-        let gspcCloses = [];
-        function applyYahoo(y) {
-            if (y['^GSPC']) { setMetric('sp500_chg', y['^GSPC'].chg, 'yahoo', 2); gspcCloses = y['^GSPC'].closes; }
-            if (y['^IXIC']) setMetric('nasdaq_chg', y['^IXIC'].chg, 'yahoo', 2);
-            if (y['^DJI']) setMetric('dow_chg', y['^DJI'].chg, 'yahoo', 2);
-            if (y['^RUT']) setMetric('rut_chg', y['^RUT'].chg, 'yahoo', 2);
-            if (y['^N225']) setMetric('n225_chg', y['^N225'].chg, 'yahoo', 2);
-            if (y['^GDAXI']) setMetric('dax_chg', y['^GDAXI'].chg, 'yahoo', 2);
-            if (y['^FTSE']) setMetric('ftse_chg', y['^FTSE'].chg, 'yahoo', 2);
-            if (y['^HSI']) setMetric('hsi_chg', y['^HSI'].chg, 'yahoo', 2);
-            if (y['^VIX']) setMetric('vix', y['^VIX'].price, 'yahoo', 1);
-            if (y['^VIX3M']) setMetric('vix3m', y['^VIX3M'].price, 'yahoo', 1);
-            if (y['^SKEW']) setMetric('skew', y['^SKEW'].price, 'yahoo', 1);
-            if (y['^MOVE']) setMetric('move', y['^MOVE'].price, 'yahoo', 0);
-            if (y['GC=F']) setMetric('gold', y['GC=F'].price, 'yahoo', 1);
-            if (y['SI=F']) setMetric('silver', y['SI=F'].price, 'yahoo', 2);
-            if (y['HG=F']) setMetric('copper', y['HG=F'].price, 'yahoo', 3);
-            if (y['CL=F']) setMetric('oil_wti', y['CL=F'].price, 'yahoo', 2);
-            if (y['BZ=F']) setMetric('oil_brent', y['BZ=F'].price, 'yahoo', 2);
-            if (y['NG=F']) setMetric('natgas', y['NG=F'].price, 'yahoo', 2);
-            if (y['ZW=F']) setMetric('wheat', y['ZW=F'].price, 'yahoo', 1);
-            if (y['DX-Y.NYB']) setMetric('usd_index', y['DX-Y.NYB'].price, 'yahoo', 2);
-            if (y['EURUSD=X']) setMetric('eur_usd', y['EURUSD=X'].price, 'yahoo', 4);
-            if (y['GBPUSD=X']) setMetric('gbp_usd', y['GBPUSD=X'].price, 'yahoo', 4);
-            if (y['JPY=X']) setMetric('usd_jpy', y['JPY=X'].price, 'yahoo', 2);
-            if (y['^TNX']) setMetric('us_10y', y['^TNX'].price, 'yahoo', 2);
-            if (y['^IRX']) setMetric('us_3m', y['^IRX'].price, 'yahoo', 2);
-            if (y['^FVX']) setMetric('us_5y', y['^FVX'].price, 'yahoo', 2);
-            if (y['^TYX']) setMetric('us_30y', y['^TYX'].price, 'yahoo', 2);
-            if (y['HYG']) setMetric('hyg_chg', y['HYG'].chg, 'yahoo', 2);
-            if (y['LQD']) setMetric('lqd_chg', y['LQD'].chg, 'yahoo', 2);
-            if (y['TLT']) setMetric('tlt_chg', y['TLT'].chg, 'yahoo', 2);
-            deriveFromReal();
-        }
+        function markSrc(key, name) { if (SOURCES[name]) { SOURCES[name].status = 'live'; SOURCES[name].last = Date.now(); } }
 
         /* похідні ТІЛЬКИ з реальних значень */
         function deriveFromReal() {
-            const t10 = M.us_10y ? M.us_10y.v : null, t3 = M.us_3m ? M.us_3m.v : null;
-            if (t10 !== null && t3 !== null) setMetric('yield_curve', t10 - t3, 'calc', 2);
-            if (M.vix && M.vix3m && M.vix3m.v > 0) setMetric('vix_term', (M.vix.v / M.vix3m.v - 1) * 100, 'calc', 1);
-            const rv = realizedVol(gspcCloses);
-            if (rv !== null) setMetric('realized_vol', rv, 'calc', 1);
-            if (M.vix && M.realized_vol) setMetric('vol_premium', M.vix.v - M.realized_vol.v, 'calc', 1);
-            if (M.hyg_chg && M.lqd_chg) setMetric('hy_ig', M.hyg_chg.v - M.lqd_chg.v, 'calc', 2);
+            const t10 = M.us_10y ? M.us_10y.v : null, t2 = M.us_2y ? M.us_2y.v : null;
+            if (t10 !== null && t2 !== null) setMetric('yield_curve', t10 - t2, 'calc', 2);
+            if (M.fed_balance && M.reverse_repo && M.tga) {
+                setMetric('net_liquidity', M.fed_balance.v - M.reverse_repo.v - M.tga.v, 'calc', 2);
+            }
         }
 
+        /* ============================================================
+           ЦИКЛ 1 · LIVE (60с): крипта, золото, FX, F&G, НБУ-курси, RV
+           ============================================================ */
         async function fetchCrypto() {
-            const cg = await smartFetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true', 'json', { pool: false });
-            if (cg && cg.data && cg.data.bitcoin) {
-                SOURCES.coingecko.status = 'live'; SOURCES.coingecko.last = Date.now();
-                setMetric('btc_price', cg.data.bitcoin.usd, 'coingecko', 0);
-                setMetric('btc_chg', cg.data.bitcoin.usd_24h_change, 'coingecko', 2);
-                if (cg.data.ethereum) setMetric('eth_price', cg.data.ethereum.usd, 'coingecko', 0);
-            }
-
-            const bn = await smartFetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT', 'json', { pool: false });
+            // Binance — основне (стабільний CORS)
+            const bn = await smartFetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT', 'json');
             if (bn && bn.data && bn.data.lastPrice) {
-                SOURCES.binance.status = 'live'; SOURCES.binance.last = Date.now();
-                if (!M.btc_price) { setMetric('btc_price', parseFloat(bn.data.lastPrice), 'binance', 0); setMetric('btc_chg', bn.data.priceChangePercent, 'binance', 2); }
-                if (!M.eth_price) {
-                    const be = await smartFetch('https://api.binance.com/api/v3/ticker/24hr?symbol=ETHUSDT', 'json', { pool: false });
-                    if (be && be.data && be.data.lastPrice) setMetric('eth_price', parseFloat(be.data.lastPrice), 'binance', 0);
-                }
-            } else { SOURCES.binance.status = 'fail'; SOURCES.binance.err++; }
-
-            if (!M.btc_price) {
-                const cb = await smartFetch('https://api.exchange.coinbase.com/products/BTC-USD/stats', 'json', { pool: false });
-                if (cb && cb.data && cb.data.last) {
-                    SOURCES.coinbase.status = 'live'; SOURCES.coinbase.last = Date.now();
-                    setMetric('btc_price', parseFloat(cb.data.last), 'coinbase', 0);
-                } else { SOURCES.coinbase.status = 'fail'; SOURCES.coinbase.err++; }
+                markSrc('binance', 'binance');
+                setMetric('btc_price', parseFloat(bn.data.lastPrice), 'binance', 0);
+                setMetric('btc_chg', parseFloat(bn.data.priceChangePercent), 'binance', 2);
             }
-
-            const gl = await smartFetch('https://api.coingecko.com/api/v3/global', 'json', { pool: false });
+            const be = await smartFetch('https://api.binance.com/api/v3/ticker/24hr?symbol=ETHUSDT', 'json');
+            if (be && be.data && be.data.lastPrice) {
+                markSrc('binance', 'binance');
+                setMetric('eth_price', parseFloat(be.data.lastPrice), 'binance', 0);
+            } else {
+                const ce = await smartFetch('https://api.exchange.coinbase.com/products/ETH-USD/stats', 'json');
+                if (ce && ce.data && ce.data.last) {
+                    markSrc('coinbase', 'coinbase');
+                    setMetric('eth_price', parseFloat(ce.data.last), 'coinbase', 0);
+                }
+            }
+            // CoinGecko — фолбек ціни + єдине джерело dominance/mcap
+            // (беремо тільки якщо Binance не дав свіжу ціну — бережемо квоту)
+            if (!M.btc_price || Date.now() - M.btc_price.ts > 5 * 60e3) {
+                const cg = await smartFetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true', 'json');
+                if (cg && cg.data && cg.data.bitcoin) {
+                    markSrc('coingecko', 'coingecko');
+                    if (!M.btc_price) {
+                        setMetric('btc_price', cg.data.bitcoin.usd, 'coingecko', 0);
+                        setMetric('btc_chg', cg.data.bitcoin.usd_24h_change, 'coingecko', 2);
+                    }
+                } else if (!M.btc_price) {
+                    const cb = await smartFetch('https://api.exchange.coinbase.com/products/BTC-USD/stats', 'json');
+                    if (cb && cb.data && cb.data.last) {
+                        markSrc('coinbase', 'coinbase');
+                        setMetric('btc_price', parseFloat(cb.data.last), 'coinbase', 0);
+                    }
+                }
+            }
+            const gl = await smartFetch('https://api.coingecko.com/api/v3/global', 'json');
             if (gl && gl.data && gl.data.data) {
                 const g = gl.data.data;
-                SOURCES.coingecko.status = 'live'; SOURCES.coingecko.last = Date.now();
+                markSrc('coingecko', 'coingecko');
                 setMetric('btc_dom', g.market_cap_percentage.btc, 'coingecko', 1);
                 setMetric('crypto_mcap', g.total_market_cap.usd / 1e12, 'coingecko', 2);
             }
         }
 
+        async function fetchGold() {
+            // PAXG/USDT (Binance) ≈ XAU: живе золото, повний CORS
+            const bn = await smartFetch('https://api.binance.com/api/v3/ticker/24hr?symbol=PAXGUSDT', 'json');
+            if (bn && bn.data && bn.data.lastPrice) {
+                markSrc('binance', 'binance');
+                setMetric('gold', parseFloat(bn.data.lastPrice), 'binance', 1);
+                setMetric('gold_chg', parseFloat(bn.data.priceChangePercent), 'binance', 2);
+            } else {
+                const cb = await smartFetch('https://api.exchange.coinbase.com/products/PAXG-USD/stats', 'json');
+                if (cb && cb.data && cb.data.last) {
+                    markSrc('coinbase', 'coinbase');
+                    setMetric('gold', parseFloat(cb.data.last), 'coinbase', 1);
+                }
+            }
+        }
+
         async function fetchFNG() {
-            const r = await smartFetch('https://api.alternative.me/fng/?limit=1', 'json', { pool: false });
+            const r = await smartFetch('https://api.alternative.me/fng/?limit=1', 'json');
             if (r && r.data && r.data.data && r.data.data[0]) {
-                SOURCES.fng.status = 'live'; SOURCES.fng.last = Date.now();
+                markSrc('fng', 'fng');
                 setMetric('fear_greed', parseInt(r.data.data[0].value), 'fng', 0);
             } else { SOURCES.fng.status = 'fail'; SOURCES.fng.err++; }
         }
 
-        async function fetchNBU() {
-            const r = await smartFetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json', 'json', { pool: false });
+        async function fetchFX() {
+            const r = await smartFetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,JPY,CAD,SEK,CHF', 'json');
+            if (r && r.data && r.data.rates) {
+                markSrc('fxecb', 'fxecb');
+                const rt = r.data.rates;
+                if (rt.EUR) setMetric('eur_usd', 1 / rt.EUR, 'fxecb', 4);
+                if (rt.GBP) setMetric('gbp_usd', 1 / rt.GBP, 'fxecb', 4);
+                if (rt.JPY) setMetric('usd_jpy', rt.JPY, 'fxecb', 2);
+                const dxy = dxyFromRates(rt);
+                if (dxy !== null) {
+                    setMetric('usd_index', dxy, 'calc', 2);
+                    if (r.data.date) M.usd_index.obs = r.data.date;
+                }
+            }
+            // UAH-фолбек, якщо НБУ недоступний (поза FOREX-пріоритетом)
+            if (!M.usd_uah) {
+                const e = await smartFetch('https://open.er-api.com/v6/latest/USD', 'json');
+                if (e && e.data && e.data.rates && e.data.rates.UAH) {
+                    markSrc('erapi', 'erapi');
+                    setMetric('usd_uah', e.data.rates.UAH, 'erapi', 4);
+                }
+            }
+        }
+
+        async function fetchNBUExchange() {
+            const r = await smartFetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json', 'json');
             if (r && r.data && Array.isArray(r.data)) {
-                SOURCES.nbu.status = 'live'; SOURCES.nbu.last = Date.now();
+                markSrc('nbu', 'nbu');
                 const usd = r.data.find(x => x.cc === 'USD');
                 const eur = r.data.find(x => x.cc === 'EUR');
                 if (usd) setMetric('usd_uah', usd.rate, 'nbu', 4);
@@ -938,98 +897,252 @@
             } else { SOURCES.nbu.status = 'fail'; SOURCES.nbu.err++; }
         }
 
-        /* Кріпто-похідні з Binance futures API (CORS дозволений, real-time) */
-        async function fetchDerivs() {
-            const [pfB, pfE, oi, ls] = await Promise.all([
-                smartFetch('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT', 'json', { pool: false }),
-                smartFetch('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=ETHUSDT', 'json', { pool: false }),
-                smartFetch('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT', 'json', { pool: false }),
-                smartFetch('https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=5m&limit=1', 'json', { pool: false })
-            ]);
-            let anyOk = false;
-            if (pfB && pfB.data && pfB.data.lastFundingRate !== undefined) {
-                anyOk = true;
-                setMetric('funding_btc', parseFloat(pfB.data.lastFundingRate) * 100, 'binance', 3);
-                if (oi && oi.data && oi.data.openInterest) {
-                    setMetric('oi_btc', parseFloat(oi.data.openInterest) * parseFloat(pfB.data.markPrice || 0) / 1e9, 'binance', 2);
-                }
+        async function fetchBTCRV() {
+            const r = await smartFetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=22', 'json');
+            if (r && r.data && Array.isArray(r.data) && r.data.length > 10) {
+                markSrc('binance', 'binance');
+                const closes = r.data.map(k => parseFloat(k[4])).filter(x => !isNaN(x));
+                const rv = realizedVol(closes);
+                if (rv !== null) setMetric('btc_rv', rv, 'calc', 1);
             }
-            if (pfE && pfE.data && pfE.data.lastFundingRate !== undefined) {
-                anyOk = true;
-                setMetric('funding_eth', parseFloat(pfE.data.lastFundingRate) * 100, 'binance', 3);
-            }
-            if (ls && ls.data && Array.isArray(ls.data) && ls.data[0]) {
-                anyOk = true;
-                setMetric('long_short', parseFloat(ls.data[0].longShortRatio), 'binance', 2);
-            }
-            if (anyOk) { SOURCES.binance.status = 'live'; SOURCES.binance.last = Date.now(); }
         }
 
-        /* Серверні швидкі ендпоінти: CBOE put/call + NY Fed EFFR */
-        async function fetchServerPackage() {
-            const [cboe, nyfed] = await Promise.all([srvAPI('/api/cboe'), srvAPI('/api/nyfed')]);
-            if (cboe && cboe.put_call_total) {
-                SOURCES.cboe.status = 'live'; SOURCES.cboe.last = Date.now();
-                setMetric('put_call', cboe.put_call_total, 'cboe', 2);
-                if (cboe.put_call_equity) setMetric('put_call_eq', cboe.put_call_equity, 'cboe', 2);
-                if (M.put_call) M.put_call.obs = cboe.date;
-                if (M.put_call_eq) M.put_call_eq.obs = cboe.date;
-            } else if (SRV_OK !== false) { SOURCES.cboe.status = 'fail'; SOURCES.cboe.err++; }
-            if (nyfed && nyfed.effr) {
-                SOURCES.nyfed.status = 'live'; SOURCES.nyfed.last = Date.now();
-                setMetric('effr', nyfed.effr, 'nyfed', 2);
-                if (M.effr) M.effr.obs = nyfed.date;
-            } else if (SRV_OK !== false) { SOURCES.nyfed.status = 'fail'; SOURCES.nyfed.err++; }
+        /* ============================================================
+           ЦИКЛ 2 · MACRO (10хв, тротлінг + кеш серій)
+           ============================================================ */
+        function ymd(d) {
+            return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+        }
+        function ymBack(monthsBack) {
+            const d = new Date();
+            d.setDate(1);
+            d.setMonth(d.getMonth() - monthsBack);
+            return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + '01';
+        }
+        function ymLabel(ym) { return ym.slice(0, 4) + '-' + ym.slice(4, 6); }
+
+        /* ФРС H.15: офіційні доходності 2Y/10Y */
+        async function fetchH15() {
+            const [d2, d10] = [await dbnCsv('FED/H15/RIFLGFCY02_N.B', CONFIG.TTL_HEAVY), await dbnCsv('FED/H15/RIFLGFCY10_N.B', CONFIG.TTL_HEAVY)];
+            const l2 = lastOf(d2), l10 = lastOf(d10);
+            if (l2) { setMetric('us_2y', l2.v, 'dbn', 2); M.us_2y.obs = l2.date; }
+            if (l10) { setMetric('us_10y', l10.v, 'dbn', 2); M.us_10y.obs = l10.date; }
+            deriveFromReal();
         }
 
-        /* Форекс-фолбеки з CORS (ECB/ExchangeRate-API), якщо Yahoo/НБУ помер */
-        async function fetchForexFallback() {
-            const needFx = !M.eur_usd || !M.usd_jpy || !M.gbp_usd;
-            if (needFx) {
-                const r = await smartFetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,JPY', 'json', { pool: false });
-                if (r && r.data && r.data.rates) {
-                    SOURCES.frankfurter.status = 'live'; SOURCES.frankfurter.last = Date.now();
-                    if (!M.eur_usd && r.data.rates.EUR) setMetric('eur_usd', 1 / r.data.rates.EUR, 'frankfurter', 4);
-                    if (!M.gbp_usd && r.data.rates.GBP) setMetric('gbp_usd', 1 / r.data.rates.GBP, 'frankfurter', 4);
-                    if (!M.usd_jpy && r.data.rates.JPY) setMetric('usd_jpy', r.data.rates.JPY, 'frankfurter', 2);
+        /* ФРС H.4.1: загальні активи + RRP (DBnomics, тижневі, $ млн) */
+        async function fetchH41() {
+            const a = await dbnCsv('FED/H41/RESPPA_N.WW', CONFIG.TTL_HEAVY);
+            const la = lastOf(a);
+            if (la && la.v > 0) { setMetric('fed_balance', la.v / 1e6, 'dbn', 2); M.fed_balance.obs = la.date; }
+            const rr = await dbnCsv('FED/H41/RESPPLLRD_N.WW', CONFIG.TTL_HEAVY);
+            const lr = lastOf(rr);
+            if (lr && lr.v >= 0) { setMetric('reverse_repo', lr.v / 1e6, 'dbn', 2); M.reverse_repo.obs = lr.date; }
+            deriveFromReal();
+        }
+
+        /* US Treasury DTS: TGA (fiscaldata.treasury.gov, CORS ✓) */
+        async function fetchTGA() {
+            const j = await jsonCached('tga',
+                'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/dts/operating_cash_balance?sort=-record_date&page%5Bsize%5D=40',
+                CONFIG.TTL_HEAVY);
+            if (!j || !j.data || !j.data.length) { SOURCES.treasury.status = 'fail'; SOURCES.treasury.err++; return; }
+            markSrc('treasury', 'treasury');
+            const latest = j.data[0].record_date;
+            const row = j.data.find(x => x.record_date === latest && /Treasury General Account \(TGA\) Opening Balance/.test(x.account_type || ''));
+            if (row && row.open_today_bal !== null) {
+                const v = parseFloat(row.open_today_bal);
+                if (!isNaN(v) && v > 0) { setMetric('tga', v / 1e6, 'treasury', 2); M.tga.obs = latest; }
+            }
+            deriveFromReal();
+        }
+
+        /* BEA: GDP QoQ SAAR + PCE YoY */
+        async function fetchBEA() {
+            const gdp = await dbnCsv('BEA/NIPA-T10101/A191RL-Q', CONFIG.TTL_MACRO);
+            const g = lastOf(gdp);
+            if (g) { setMetric('gdp_growth', g.v, 'dbn', 1); M.gdp_growth.obs = g.date; }
+            const pce = await dbnCsv('BEA/NIPA-T20301/DPCERL-Q', CONFIG.TTL_MACRO);
+            const p = pce ? pceYoYFromQ(pce) : null;
+            if (p) { setMetric('pce_yoy', p.v, 'dbn', 1); M.pce_yoy.obs = p.date; }
+        }
+
+        /* IMF CPI: US YoY (місячні серії) */
+        async function fetchIMF() {
+            const us = await dbnJson('IMF/CPI/M.US.PCPI_PC_CP_A_PT', CONFIG.TTL_MONTHLY);
+            const usl = lastOf(us);
+            if (usl) { setMetric('inflation', usl.v, 'imf', 1); M.inflation.obs = usl.date; }
+        }
+
+        /* IMF PCPS: мідь ($/т) + срібло ($/oz), місячні */
+        async function fetchMetals() {
+            const cu = await dbnJson('IMF/PCPS/M.W00.PCOPP.USD', CONFIG.TTL_MONTHLY);
+            const cul = lastOf(cu);
+            if (cul) { setMetric('copper', cul.v, 'imf', 0); M.copper.obs = cul.date; }
+            const si = await dbnJson('IMF/PCPS/M.W00.PSILVER.USD', CONFIG.TTL_MONTHLY);
+            const sil = lastOf(si);
+            if (sil) { setMetric('silver', sil.v, 'imf', 2); M.silver.obs = sil.date; }
+        }
+
+        /* ФРБ Нью-Йорка: EFFR */
+        async function fetchNYFed() {
+            const j = await jsonCached('effr', 'https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json', CONFIG.TTL_MACRO);
+            if (j && j.refRates && j.refRates[0] && j.refRates[0].percentRate !== undefined) {
+                markSrc('nyfed', 'nyfed');
+                const rr = j.refRates[0];
+                setMetric('fed_funds', rr.percentRate, 'nyfed', 2);
+                M.fed_funds.obs = rr.effectiveDate;
+            } else { SOURCES.nyfed.status = 'fail'; SOURCES.nyfed.err++; }
+        }
+
+        /* ECB Data Portal: DFR + MRO (csvdata) */
+        async function fetchECB() {
+            const flows = [
+                { key: 'ecb_dfr', url: 'https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV?format=csvdata&lastNObservations=1' },
+                { key: 'ecb_mro', url: 'https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.MRR_FR.LEV?format=csvdata&lastNObservations=1' }
+            ];
+            for (const f of flows) {
+                const c = store.get('e:' + f.key);
+                if (c && Date.now() - c.fetched < CONFIG.TTL_MACRO) {
+                    setMetric(f.key, c.v, 'ecb', 2); M[f.key].obs = c.obs;
+                    const se = SOURCES.ecb; se.status = 'live'; se.last = Math.max(se.last || 0, c.fetched);
+                    continue;
+                }
+                const r = await smartFetch(f.url, 'csv');
+                if (!r || typeof r.data !== 'string') continue;
+                const lines = r.data.trim().split(/\r?\n/);
+                const cols = lines[lines.length - 1].split(',');
+                // SDMX csvdata: TIME_PERIOD (8), OBS_VALUE (9)
+                const v = parseFloat(cols[9]), p = cols[8];
+                if (!isNaN(v)) {
+                    markSrc('ecb', 'ecb');
+                    setMetric(f.key, v, 'ecb', 2);
+                    M[f.key].obs = p;
+                    store.set('e:' + f.key, { fetched: Date.now(), v: v, obs: p });
                 }
             }
-            if (!M.usd_uah || !M.eur_uah) {
-                const e = await smartFetch('https://open.er-api.com/v6/latest/USD', 'json', { pool: false });
-                if (e && e.data && e.data.rates) {
-                    SOURCES.erapi.status = 'live'; SOURCES.erapi.last = Date.now();
-                    if (!M.usd_uah && e.data.rates.UAH) setMetric('usd_uah', e.data.rates.UAH, 'erapi', 4);
-                    if (!M.eur_uah && e.data.rates.EUR) setMetric('eur_uah', e.data.rates.UAH / e.data.rates.EUR, 'erapi', 4);
+        }
+
+        /* НБУ макро: облікова ставка, CPI YoY, резерви, M3 (level+YoY) */
+        async function fetchNBUMacro() {
+            // Облікова ставка (щоденна): сьогодні → до 5 днів назад
+            for (let back = 0; back < 5; back++) {
+                const dt = new Date(Date.now() - back * 86400e3);
+                const r = await smartFetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/key?date=' + ymd(dt) + '&json', 'json');
+                const arr = r && Array.isArray(r.data) ? r.data : null;
+                const pol = arr ? arr.find(x => x.id_api === 'KEY_PolicyRate') : null;
+                if (pol && pol.value !== null && pol.value !== undefined) {
+                    setMetric('nbu_rate', pol.value, 'nbu', 1);
+                    M.nbu_rate.obs = dt.toISOString().slice(0, 10);
+                    markSrc('nbu', 'nbu');
+                    break;
                 }
             }
+            // UA CPI YoY (ku=1 → DTPY_): крок назад по місяцях
+            for (let back = 0; back < 3; back++) {
+                const ym = ymBack(back);
+                const r = await smartFetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/inflation?date=' + ym + '&period=m&json', 'json');
+                const arr = r && Array.isArray(r.data) ? r.data : null;
+                const yoy = arr ? arr.find(x => x.id_api === 'prices_price_cpi_' && x.tzep === 'DTPY_' && x.mcrd081 === '10') : null;
+                if (yoy && yoy.value !== null && yoy.value !== undefined) {
+                    setMetric('ua_cpi', yoy.value, 'nbu', 1);
+                    M.ua_cpi.obs = ymLabel(ym);
+                    markSrc('nbu', 'nbu');
+                    break;
+                }
+            }
+            // Резерви НБУ (IRAM_Total, $ млн → млрд)
+            for (let back = 0; back < 3; back++) {
+                const ym = ymBack(back);
+                const r = await smartFetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/iram?date=' + ym + '&period=m&json', 'json');
+                const arr = r && Array.isArray(r.data) ? r.data : null;
+                const tot = arr ? arr.find(x => x.id_api === 'IRAM_Total') : null;
+                if (tot && tot.value > 0) {
+                    setMetric('ua_reserves', tot.value / 1000, 'nbu', 0);
+                    M.ua_reserves.obs = ymLabel(ym);
+                    markSrc('nbu', 'nbu');
+                    break;
+                }
+            }
+            // M3 (млн ₴): рівень + YoY
+            for (let back = 0; back < 3; back++) {
+                const ym = ymBack(back);
+                const r = await smartFetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/monetary?date=' + ym + '&period=m&json', 'json');
+                const arr = r && Array.isArray(r.data) ? r.data : null;
+                const m3 = arr ? arr.find(x => x.id_api === 'M3') : null;
+                if (m3 && m3.value > 0) {
+                    setMetric('ua_m3_level', m3.value / 1e6, 'nbu', 2);
+                    M.ua_m3_level.obs = ymLabel(ym);
+                    markSrc('nbu', 'nbu');
+                    const y = ymBack(back + 12);
+                    const r2 = await smartFetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/monetary?date=' + y + '&period=m&json', 'json');
+                    const arr2 = r2 && Array.isArray(r2.data) ? r2.data : null;
+                    const m3b = arr2 ? arr2.find(x => x.id_api === 'M3') : null;
+                    if (m3b && m3b.value > 0) {
+                        setMetric('ua_m3', (m3.value / m3b.value - 1) * 100, 'nbu', 1);
+                        M.ua_m3.obs = ymLabel(ym);
+                    }
+                    break;
+                }
+            }
+        }
+
+        /* World Bank: безробіття США (річне, найсвіжіше доступне) */
+        async function fetchWB() {
+            const j = await jsonCached('wb_us_unemp',
+                'https://api.worldbank.org/v2/country/US/indicator/SL.UEM.TOTL.ZS?format=json&per_page=2&mrnev=1',
+                CONFIG.TTL_MONTHLY);
+            if (j && Array.isArray(j) && j[1] && j[1][0] && j[1][0].value !== null) {
+                markSrc('wb', 'wb');
+                setMetric('unemployment', j[1][0].value, 'wb', 1);
+                M.unemployment.obs = String(j[1][0].date);
+            } else { SOURCES.wb.status = 'fail'; SOURCES.wb.err++; }
+        }
+
+        /* UA CPI фолбек через IMF (якщо НБУ-інфляція не пройшла) */
+        async function fetchUaCpiFallback() {
+            if (M.ua_cpi) return;
+            const ua = await dbnJson('IMF/CPI/M.UA.PCPI_PC_CP_A_PT', CONFIG.TTL_MONTHLY);
+            const l = lastOf(ua);
+            if (l) { setMetric('ua_cpi', l.v, 'imf', 1); M.ua_cpi.obs = l.date; }
+        }
+
+        async function macroCycle() {
+            if (busy.macro) return; busy.macro = true;
+            try {
+                const jobs = [fetchH15, fetchH41, fetchTGA, fetchBEA, fetchIMF, fetchMetals, fetchNYFed, fetchECB, fetchNBUMacro, fetchWB];
+                for (const job of jobs) {
+                    try { await job(); } catch (e) { console.error(job.name, e); }
+                    await sleep(CONFIG.STAGGER_MS);
+                }
+                await fetchUaCpiFallback();
+                deriveFromReal();
+                pushHistories();
+                lastMacroSync = Date.now();
+                saveSnapshot();
+            } catch (e) { console.error('macroCycle', e); }
+            busy.macro = false;
         }
 
         async function liveCycle() {
             if (busy.live) return; busy.live = true;
             try {
-                const y = await fetchYahooWaves(Y_SYMBOLS);
-                if (Object.keys(y).length === 0) { SOURCES.yahoo.status = 'fail'; SOURCES.yahoo.err++; }
-                applyYahoo(y);
-                const yLong = await fetchYahooOne('^GSPC', '2mo');
-                if (yLong && yLong.closes && yLong.closes.length > 10) {
-                    gspcCloses = yLong.closes;
-                    deriveFromReal();
-                }
-                await Promise.all([fetchCrypto(), fetchFNG(), fetchNBU(), fetchDerivs(), fetchServerPackage(), fetchForexFallback()]);
+                await Promise.all([fetchCrypto(), fetchGold(), fetchFNG(), fetchFX(), fetchNBUExchange(), fetchBTCRV()]);
                 pushHistories();
                 lastLiveSync = Date.now();
+                saveSnapshot();
             } catch (e) { console.error('liveCycle', e); }
             busy.live = false;
         }
 
-        const busy = { live: false };
-        let lastLiveSync = null;
+        const busy = { live: false, macro: false };
+        let lastLiveSync = null, lastMacroSync = null;
 
         /* ============================================================
            ІСТОРІЯ — тільки реальні спостереження
            ============================================================ */
         const HISTORY_LIMIT = 50;
-        const histories = { sp500: [], vix: [], btc: [], gold: [], dxy: [], y10: [], hyg: [], pc: [] };
+        const histories = { btc: [], gold: [], usd: [], curve: [], fng: [], infl: [], copper: [], y10: [] };
         function pushHistories() {
             const push = (h, m) => {
                 if (!M[m]) return;
@@ -1038,15 +1151,28 @@
                 h.push({ v: M[m].v, n: 1 });
                 if (h.length > HISTORY_LIMIT) h.shift();
             };
-            push(histories.sp500, 'sp500_chg');
-            push(histories.vix, 'vix');
             push(histories.btc, 'btc_price');
             push(histories.gold, 'gold');
-            push(histories.dxy, 'usd_index');
+            push(histories.usd, 'usd_index');
+            push(histories.curve, 'yield_curve');
+            push(histories.fng, 'fear_greed');
+            push(histories.infl, 'inflation');
+            push(histories.copper, 'copper');
             push(histories.y10, 'us_10y');
-            push(histories.hyg, 'hyg_chg');
-            push(histories.pc, 'put_call');
         }
+
+        /* ============================================================
+           ЗНІМОК МЕТРИК У localStorage (кеш з віком після reload)
+           ============================================================ */
+        let snapshotDirty = false;
+        function saveSnapshot() { store.set('metrics', M); snapshotDirty = false; }
+        function restoreSnapshot() {
+            const s = store.get('metrics');
+            if (s && typeof s === 'object') Object.keys(s).forEach(k => {
+                if (s[k] && typeof s[k].v === 'number') M[k] = s[k];
+            });
+        }
+        setInterval(() => { if (snapshotDirty) saveSnapshot(); }, 10000);
 
         /* ============================================================
            РЕНДЕР ЛІВОЇ КОЛОНКИ
@@ -1065,7 +1191,20 @@
             return Math.floor(h / 24) + 'д';
         }
 
-        const DAILY_METRICS = new Set(['put_call', 'put_call_eq', 'effr', 'usd_uah', 'eur_uah']);
+        const SLOW_METRICS = new Set([
+            'inflation', 'pce_yoy', 'gdp_growth', 'unemployment', 'fed_funds', 'ecb_dfr', 'ecb_mro',
+            'fed_balance', 'reverse_repo', 'tga', 'net_liquidity',
+            'us_2y', 'us_10y', 'yield_curve',
+            'copper', 'silver',
+            'nbu_rate', 'ua_cpi', 'ua_reserves', 'ua_m3', 'ua_m3_level',
+            'usd_uah', 'eur_uah'
+        ]);
+
+        function fmtVal(v, d) {
+            if (Math.abs(v) >= 10000) return v.toFixed(0);
+            if (Math.abs(v) >= 1000) return v.toFixed(Math.min(d, 0) === 0 ? 0 : 1);
+            return v.toFixed(d);
+        }
 
         function renderData() {
             let html = '';
@@ -1083,54 +1222,53 @@
                         nodataCount++;
                     } else {
                         const age = Date.now() - d.ts;
-                        const isStale = age > 20 * 60e3;
+                        const staleMs = SLOW_METRICS.has(row.key) ? 48 * 3600e3 : 20 * 60e3;
+                        const isStale = age > staleMs;
                         if (isStale) staleCount++; else liveCount++;
                         const ageTag = age > 5 * 60e3 ? ' <span class="age">' + ageStr(age) + '</span>' : '';
-                        const obsTag = d.obs ? ' <span class="age">' + d.obs + '</span>' : '';
+                        const obsTag = d.obs && !ageTag ? ' <span class="age">' + d.obs + '</span>' : '';
                         const srcTag = ' <span class="srcb">' + (SRC_BADGE[d.src] || '?') + '</span>';
                         const cls = isStale ? 'val-nodata' : getColorClass(d.v, thr);
-                        valHtml = '<span class="val ' + cls + '">' + (row.d ? Number(d.v).toFixed(row.d) : d.v) + row.unit + srcTag + (obsTag || ageTag) + '</span>';
+                        valHtml = '<span class="val ' + cls + '">' + fmtVal(d.v, row.d) + row.unit + srcTag + (ageTag || obsTag) + '</span>';
                     }
                     html += '<div class="row"><span class="label">' + row.label + '</span>' + valHtml + '</div>';
                     heatmapValues.push({ color: (!d || d.v === null) ? '#1a2430' : getColor(d.v, thr) });
                 });
             });
 
-            html += '<div id="footer-note">ДЖЕРЕЛА (всі офіційні/біржові, тільки швидкі): Yahoo Finance (30 інструментів live) · CBOE (Put/Call) · ФРБ Нью-Йорка (EFFR) · CoinGecko → Binance spot/fapi → Coinbase (крипто + похідні) · alternative.me (F&G) · НБУ (офіційний курс UAH) · ECB / ExchangeRate-API (форекс-фолбек).<br>';
-            html += 'CALC = розраховано з реальних даних: крива = 10Y−3M; VIX Term = VIX/VIX3M−1; Realized Vol з закриттів S&P; Vol Premium = VIX−RV; HY−IG = HYGΔ−LQDΔ; OI = контракти × mark price.<br>';
-            html += 'НІЯКИХ заглушок: NO DATA = джерело недоступне. Повільна офіційна макростатистика (CPI/GDP/M2/Fed balance sheet) прибрана з радара навмисно — тут тільки real-time ринки.</div>';
+            html += '<div id="footer-note">ДЖЕРЕЛА (всі офіційні/біржові, прямі CORS — без проксі): НБУ (курси, облікова ставка, CPI, резерви, M3) · DBnomics → BEA (GDP, PCE) · ФРС H.15 (2Y/10Y) · ФРС H.4.1 (баланс, RRP) · IMF (CPI США, мідь, срібло) · ФРБ Нью-Йорка (EFFR) · US Treasury (TGA) · ECB Data Portal (DFR/MRO) · Frankfurter (ECB FX, DXY-проксі) · World Bank (безробіття США) · Binance → CoinGecko → Coinbase (крипта, PAXG-золото) · alternative.me (F&G).<br>';
+            html += 'CALC = розраховано з реальних даних (DXY-проксі з курсів ECB; Net Liquidity = Баланс−RRP−TGA; крива = 10Y−2Y; Realized Vol BTC з щоденних закриттів Binance).<br>';
+            html += 'НІЯКИХ заглушок: NO DATA = джерело недоступне. Офіційні серії мають природний лаг (H.4.1 — тижневий, IMF CPI — місячний, WB — річний): це лаг публікації, не фейк. Останні валідні дані кешуються у браузері і показуються з віком.</div>';
 
             dataDiv.innerHTML = html;
             renderSourcesPanel();
 
-            const proxyOk = PROXIES.filter(p => p.ok > 0).length;
-            const srvTxt = SRV_OK === true ? 'SRV:ON' : (SRV_OK === false ? 'SRV:off' : 'SRV:?');
+            const srvTxt = 'ПРЯМІ CORS' + (CONFIG.CUSTOM_PROXY ? '+ПРОКСІ' : '');
             statusDiv.innerHTML = 'SYNC ' + new Date().toLocaleTimeString('uk-UA') +
                 ' · LIVE: ' + liveCount + ' · STALE: ' + staleCount + ' · NO DATA: ' + nodataCount +
-                ' / ' + ALL_ROWS.length + ' · ' + srvTxt + ' · ПРОКСІ: ' + proxyOk + '/' + PROXIES.length;
+                ' / ' + ALL_ROWS.length + ' · ' + srvTxt;
 
-            if (nodataCount >= 20 && SRV_OK === false && PROXIES.every(p => p.ok === 0)) {
+            if (nodataCount >= 8) {
                 bannerDiv.style.display = 'block';
-                bannerDiv.innerHTML = '⚠ СЕРВЕРНИЙ ПРОКСІ НЕДОСТУПНИЙ І ПУЛ ЗОВНІШНІХ ПРОКСІ НЕ ВІДПОВІДАЄ — частина даних не може бути отримана. Додайте ключ у CONFIG.CORSPROXY_KEY або свій проксі в CONFIG.CUSTOM_PROXY.';
-            } else if (nodataCount >= 20) {
-                bannerDiv.style.display = 'block';
-                bannerDiv.innerHTML = '⚠ ЧАСТИНА ДЖЕРЕЛ НЕДОСТУПНА з цієї мережі — показані тільки підтверджені дані, без заглушок.';
+                bannerDiv.innerHTML = '⚠ ЧАСТИНА ДЖЕРЕЛ НЕДОСТУПНА з цієї мережі — показані тільки підтверджені дані, без заглушок. Радар оновиться автоматично.';
             } else {
                 bannerDiv.style.display = 'none';
             }
         }
 
         /* ============================================================
-           ПАНЕЛЬ ДЖЕРЕЛ + ПРОКСІ
+           ПАНЕЛЬ ДЖЕРЕЛ
            ============================================================ */
         function renderSourcesPanel() {
             const rowsEl = document.getElementById('sp-rows');
             const sumEl = document.getElementById('sp-summary');
             let html = '';
+            let okN = 0;
             Object.keys(SOURCES).forEach(k => {
                 const s = SOURCES[k];
                 let cls = 'src-idle', mark = '·', extra = '';
                 if (s.status === 'live' && s.last) {
+                    okN++;
                     const age = Date.now() - s.last;
                     if (age < 15 * 60e3) { cls = 'src-ok'; mark = '●'; }
                     else { cls = 'src-old'; mark = '◍'; }
@@ -1139,19 +1277,9 @@
                 else { extra = s.via; }
                 html += '<div class="src-row"><span>' + mark + ' ' + s.name + '</span><span class="' + cls + '">' + extra + '</span></div>';
             });
-            html += '<div style="border-top:1px solid #046644;margin-top:5px;padding-top:4px;color:#0fa;">ЗОВНІШНІ ПРОКСІ (fallback):</div>';
-            PROXIES.forEach(p => {
-                let cls = 'src-idle', st = '—';
-                if (p.ok > 0) {
-                    const age = p.lastOk ? Date.now() - p.lastOk : Infinity;
-                    if (age < 15 * 60e3) { cls = 'src-ok'; st = (p.lat !== null ? Math.round(p.lat) + 'мс' : ''); }
-                    else { cls = 'src-old'; st = ageStr(age); }
-                } else if (p.fail > 0) { cls = 'src-fail'; st = 'ERR'; }
-                html += '<div class="src-row"><span class="src-via">' + p.name + '</span><span class="' + cls + '">' + p.ok + '/' + (p.ok + p.fail) + ' ' + st + '</span></div>';
-            });
+            html += '<div style="border-top:1px solid #046644;margin-top:5px;padding-top:4px;color:#0fa;">КАНАЛ: прямі CORS-запити (без проксі-пулу)' + (CONFIG.CUSTOM_PROXY ? ' + свій проксі' : '') + '</div>';
             rowsEl.innerHTML = html;
-            const okN = PROXIES.filter(p => p.ok > 0).length;
-            sumEl.textContent = SRV_OK === true ? 'SRV ON' : okN + '/' + PROXIES.length;
+            sumEl.textContent = okN + '/' + Object.keys(SOURCES).length;
         }
 
         /* ============================================================
@@ -1177,23 +1305,14 @@
         }
         setInterval(updateClock, 1000); updateClock();
 
-        /* heatmap: стовпець = категорія (10), рядок = метрика (до 7) */
         function updateHeatmap() {
             heatmapDiv.innerHTML = '';
-            const maxRows = Math.max(...CATEGORIES.map(c => c.rows.length));
-            for (let r = 0; r < maxRows; r++) {
-                for (let c = 0; c < CATEGORIES.length; c++) {
-                    const cell = document.createElement('div');
-                    cell.className = 'heatcell';
-                    const row = CATEGORIES[c].rows[r];
-                    if (!row) { cell.className += ' empty'; }
-                    else {
-                        const d = M[row.key];
-                        cell.style.background = (!d || d.v === null || d.v === undefined) ? '#1a2430' : getColor(d.v, row.thr || {});
-                    }
-                    heatmapDiv.appendChild(cell);
-                }
-            }
+            heatmapValues.slice(0, 35).forEach(val => {
+                const cell = document.createElement('div');
+                cell.className = 'heatcell';
+                cell.style.background = val.color;
+                heatmapDiv.appendChild(cell);
+            });
         }
 
         const stars = [];
@@ -1202,35 +1321,28 @@
             size: Math.random() * 1.5 + 0.5, baseAlpha: Math.random() * 0.5 + 0.2, twinkle: Math.random() * 0.02 + 0.005
         });
 
-        const formulas = ['ΔP = μΔt + σΔW', 'E[R] = Rf + β(Rm − Rf)', 'σ² = Σ(xi − μ)²/n', 'PV = FV/(1+r)ⁿ', 'REAL DATA ONLY', 'OI × mark = notional'];
+        const formulas = ['ΔP = μΔt + σΔW', 'E[R] = Rf + β(Rm − Rf)', 'σ² = Σ(xi − μ)²/n', 'PV = FV/(1+r)ⁿ', 'REAL DATA ONLY'];
         const formulaObjs = formulas.map(f => ({
             text: f, x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
             phase: Math.random() * 6.28
         }));
 
-        /* радар: ОСЬ = КАТЕГОРІЯ, значення = нормований стрес категорії 0..100% */
-        const AXIS_LABELS = ['US EQ', 'GLOBAL', 'VOL', 'FX', 'COMMO', 'RATES', 'CREDIT', 'CRYPTO', 'DERIVS', 'SENT'];
-        function categoryStress(cat) {
-            let score = 0, any = false;
-            cat.rows.forEach(row => {
-                const d = M[row.key];
-                if (!d) return;
-                any = true;
-                const c = getColorClass(d.v, row.thr);
-                if (c === 'val-danger') score += 2;
-                else if (c === 'val-warn') score += 1;
-                else if (c === 'val-watch') score += 0.5;
-            });
-            if (!any) return null;
-            return Math.min(1, score / (cat.rows.length * 2));
-        }
+        const RADAR_AXES = [
+            { k: 'btc_price', l: 'BTC', max: 150000, thr: { danger_neg: 25000, warn_neg: 32000, watch_neg: 40000 } },
+            { k: 'gold', l: 'GOLD', max: 5000, thr: { danger_neg: 1800, warn_neg: 2000, watch_neg: 2200 } },
+            { k: 'copper', l: 'CU', max: 12000, thr: { danger_neg: 6500, warn_neg: 7500, watch_neg: 8500 } },
+            { k: 'usd_index', l: 'USD', max: 115, thr: { danger: 115, warn: 110, watch: 106 } },
+            { k: 'inflation', l: 'INFL', max: 8, thr: { danger: 6.0, warn: 4.5, watch: 3.5 } },
+            { k: 'yield_curve', l: 'YIELD', max: 1.5, thr: { danger_neg: -0.5, warn_neg: -0.25, watch_neg: -0.1 } },
+            { k: 'ua_cpi', l: 'UA-CPI', max: 20, thr: { danger: 16, warn: 12, watch: 9 } },
+            { k: 'nbu_rate', l: 'NBU %', max: 25, thr: { danger: 25, warn: 20, watch: 16 } }
+        ];
 
         const SECTORS = [
-            { name: 'EQUITY', cats: ['US EQUITIES', 'GLOBAL EQUITIES'] },
-            { name: 'VOLATILITY', cats: ['VOLATILITY', 'SENTIMENT'] },
-            { name: 'RATES/FX', cats: ['RATES & BONDS', 'CREDIT', 'FOREX'] },
-            { name: 'COMMODITY', cats: ['COMMODITIES'] },
-            { name: 'CRYPTO', cats: ['CRYPTO', 'CRYPTO DERIVS'] }
+            { name: 'MACRO', keys: [['inflation', { danger: 6.0, warn: 4.5 }], ['gdp_growth', { danger_neg: 0, warn_neg: 1.0 }], ['unemployment', { danger: 7.0, warn: 5.5 }]], start: -Math.PI / 2 - 0.5 },
+            { name: 'CRYPTO', keys: [['btc_price', { danger_neg: 25000, warn_neg: 32000 }], ['btc_chg', { danger_neg: -15, warn_neg: -10 }], ['btc_dom', { danger: 68, warn: 63 }]], start: 0.5 },
+            { name: 'COMMODITY', keys: [['gold', { danger_neg: 1800, warn_neg: 2000 }], ['copper', { danger_neg: 6500, warn_neg: 7500 }], ['silver', { danger_neg: 20, warn_neg: 26 }]], start: 2.0 },
+            { name: 'FOREX', keys: [['usd_index', { danger: 115, warn: 110 }], ['usd_jpy', { danger: 160, warn: 155 }], ['usd_uah', { danger: 50, warn: 47 }]], start: 3.5 }
         ];
 
         function drawGraphHelper(title, history, mx, my, w, h, color, unit) {
@@ -1286,47 +1398,44 @@
                 ctx.setLineDash([]);
             });
 
-            // стрес категорій раз за кадр
-            const catStress = {};
-            CATEGORIES.forEach(c => { catStress[c.title] = categoryStress(c); });
-
-            // секторні дуги: 5 секторів по колу
-            const sectorSpan = (Math.PI * 2) / SECTORS.length;
-            SECTORS.forEach((sector, si) => {
-                let sum = 0, n = 0;
-                sector.cats.forEach(name => {
-                    const s = catStress[name];
-                    if (s !== null && s !== undefined) { sum += s; n++; }
+            SECTORS.forEach(sector => {
+                let stress = 0, any = false;
+                sector.keys.forEach(pair => {
+                    const k = pair[0], thr = pair[1];
+                    const d = M[k];
+                    if (!d) return;
+                    any = true;
+                    const s = getColorClass(d.v, thr);
+                    if (s === 'val-danger') stress += 2;
+                    else if (s === 'val-warn') stress += 1;
                 });
-                const stress = n ? sum / n : null;
-                const arcStart = -Math.PI / 2 + si * sectorSpan + 0.08;
-                const arcEnd = -Math.PI / 2 + (si + 1) * sectorSpan - 0.08;
-                const arcR = baseR * 1.22;
+                const arcStart = sector.start, arcEnd = sector.start + 1.0;
+                const arcR = baseR * 1.15;
                 ctx.beginPath();
                 ctx.arc(0, 0, arcR, arcStart, arcEnd);
-                ctx.strokeStyle = stress === null ? 'rgba(80,100,110,0.5)' : (stress > 0.5 ? '#ff4000' : (stress > 0.18 ? '#ffaa00' : '#00ffaa'));
+                ctx.strokeStyle = !any ? 'rgba(80,100,110,0.5)' : (stress > 1 ? '#ff4000' : (stress > 0 ? '#ffaa00' : '#00ffaa'));
                 ctx.lineWidth = 4;
                 ctx.stroke();
 
                 const mid = (arcStart + arcEnd) / 2;
-                const lx = Math.cos(mid) * (arcR + 22);
-                const ly = Math.sin(mid) * (arcR + 22);
+                const lx = Math.cos(mid) * (arcR + 20);
+                const ly = Math.sin(mid) * (arcR + 20);
                 ctx.fillStyle = ctx.strokeStyle;
                 ctx.font = 'bold 11px Courier New';
                 ctx.textAlign = 'center';
                 ctx.fillText(sector.name, lx, ly);
                 ctx.font = '9px Courier New';
                 ctx.fillStyle = 'rgba(255,255,255,0.5)';
-                ctx.fillText(stress === null ? 'NO DATA' : (stress > 0.5 ? 'ALERT' : (stress > 0.18 ? 'WATCH' : 'OK')), lx, ly + 10);
+                ctx.fillText(!any ? 'NO DATA' : (stress > 1 ? 'ALERT' : (stress > 0 ? 'WATCH' : 'OK')), lx, ly + 10);
             });
 
-            const axesN = CATEGORIES.length;
-            const step = (Math.PI * 2) / axesN;
-            const pts = CATEGORIES.map((cat, i) => {
-                const s = catStress[cat.title];
-                const v = s === null ? 0.12 : Math.max(0.15, Math.min(1.0, s));
+            const step = (Math.PI * 2) / RADAR_AXES.length;
+            const pts = RADAR_AXES.map((d, i) => {
+                const dd = M[d.k];
+                let v = dd ? Math.abs(parseFloat(dd.v)) / d.max : 0;
+                v = Math.max(0.15, Math.min(1.0, v));
                 const a = i * step - Math.PI / 2;
-                return { x: Math.cos(a) * baseR * v, y: Math.sin(a) * baseR * v, a: a, v: v, live: s !== null };
+                return { x: Math.cos(a) * baseR * v, y: Math.sin(a) * baseR * v, a: a, v: v, live: !!dd };
             });
 
             ctx.beginPath();
@@ -1338,23 +1447,24 @@
             ctx.lineWidth = 1.5;
             ctx.stroke();
 
-            CATEGORIES.forEach((cat, i) => {
+            RADAR_AXES.forEach((d, i) => {
                 const p = pts[i];
-                const stress = catStress[cat.title];
-                const status = stress === null ? 'val-nodata' : (stress > 0.5 ? 'val-danger' : (stress > 0.18 ? 'val-warn' : 'val-safe'));
+                const valRaw = M[d.k] ? M[d.k].v : null;
                 ctx.beginPath();
                 ctx.moveTo(0, 0);
                 ctx.lineTo(Math.cos(p.a) * baseR, Math.sin(p.a) * baseR);
                 ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
                 ctx.stroke();
 
+                const status = valRaw === null ? 'val-nodata' : getColorClass(valRaw, d.thr);
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
                 ctx.fillStyle = '#000';
                 ctx.fill();
 
-                if (stress !== null && stress > 0.18) {
-                    const color = stress > 0.5 ? '#f00' : '#ff8c00';
+                if (status !== 'val-safe' && status !== 'val-nodata') {
+                    const color = getColor(valRaw, d.thr);
+                    ctx.strokeStyle = color;
                     const pulse = Math.sin(t * 8) * 5 + 5;
                     ctx.beginPath();
                     ctx.arc(p.x, p.y, 6 + pulse, 0, Math.PI * 2);
@@ -1364,24 +1474,26 @@
                     ctx.globalAlpha = 1.0;
                     ctx.fillStyle = color;
                     ctx.fillText('!', p.x, p.y - 10);
+                } else {
+                    ctx.strokeStyle = status === 'val-nodata' ? '#2a3a44' : '#0fa';
                 }
 
                 ctx.lineWidth = 2;
-                ctx.strokeStyle = status === 'val-nodata' ? '#2a3a44' : (status === 'val-safe' ? '#0fa' : (status === 'val-warn' ? '#ff8c00' : '#f00'));
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
                 ctx.stroke();
 
-                const lx = Math.cos(p.a) * (baseR + 26);
-                const ly = Math.sin(p.a) * (baseR + 26);
+                const lx = Math.cos(p.a) * (baseR + 15);
+                const ly = Math.sin(p.a) * (baseR + 15);
                 ctx.textAlign = 'center';
                 ctx.fillStyle = status === 'val-nodata' ? '#2a3a44' : '#0fa';
                 ctx.font = 'bold 10px Courier New';
-                ctx.fillText(AXIS_LABELS[i], lx, ly);
+                ctx.fillText(d.l, lx, ly);
 
                 ctx.fillStyle = status === 'val-nodata' ? '#2a3a44' : '#fff';
                 ctx.font = '10px Courier New';
-                ctx.fillText(stress === null ? '—' : (stress * 100).toFixed(0) + '%', lx, ly + 10);
+                const shown = valRaw === null ? '—' : (Math.abs(valRaw) >= 1000 ? valRaw.toFixed(0) : valRaw.toFixed(1));
+                ctx.fillText(shown, lx, ly + 10);
             });
 
             ctx.beginPath();
@@ -1423,14 +1535,14 @@
                 const w = 160, h = 60;
                 const x1 = canvas.width - 200;
                 const x2 = canvas.width - 400;
-                drawGraphHelper('S&P500 %', histories.sp500, x1, 80, w, h, '#0fa', '%');
-                drawGraphHelper('VIX', histories.vix, x1, 160, w, h, '#f0f', '');
-                drawGraphHelper('HYG %', histories.hyg, x1, 240, w, h, '#ff8c00', '%');
-                drawGraphHelper('PUT/CALL', histories.pc, x1, 320, w, h, '#0f0', '');
-                drawGraphHelper('BTC $', histories.btc, x2, 80, w, h, '#f80', '$');
-                drawGraphHelper('GOLD $', histories.gold, x2, 160, w, h, '#ffd700', '$');
-                drawGraphHelper('DXY', histories.dxy, x2, 240, w, h, '#0ff', '');
-                drawGraphHelper('10Y %', histories.y10, x2, 320, w, h, '#0f0', '%');
+                drawGraphHelper('BTC $', histories.btc, x1, 80, w, h, '#f80', '$');
+                drawGraphHelper('GOLD $', histories.gold, x1, 160, w, h, '#ffd700', '$');
+                drawGraphHelper('INFL %', histories.infl, x1, 240, w, h, '#ff8c00', '%');
+                drawGraphHelper('F&G', histories.fng, x1, 320, w, h, '#0f0', '');
+                drawGraphHelper('USD IDX', histories.usd, x2, 80, w, h, '#0fa', '');
+                drawGraphHelper('10Y-2Y %', histories.curve, x2, 160, w, h, '#0f0', '%');
+                drawGraphHelper('CU $K', histories.copper, x2, 240, w, h, '#c84', '');
+                drawGraphHelper('US 10Y %', histories.y10, x2, 320, w, h, '#0ff', '%');
             }
 
             const nodeCount = 10;
@@ -1455,7 +1567,7 @@
                 { text: 'ринки дихають', x: 0.15, y: 0.25, phase: 0 },
                 { text: 'капітал тече', x: 0.75, y: 0.35, phase: 1.5 },
                 { text: 'волатильність зростає', x: 0.25, y: 0.65, phase: 3 },
-                { text: '10 категорій · 49 метрик', x: 0.85, y: 0.55, phase: 4.5 },
+                { text: 'ліквідність змінюється', x: 0.85, y: 0.55, phase: 4.5 },
                 { text: 'дані — з офіційних джерел', x: 0.45, y: 0.15, phase: 6 },
                 { text: 'без фейків', x: 0.65, y: 0.75, phase: 7.5 }
             ];
@@ -1490,21 +1602,38 @@
         /* ============================================================
            СТАРТ
            ============================================================ */
-        async function boot() {
-            dataDiv.innerHTML = '<div class="category">INIT SEQUENCE</div>' +
-                '<div class="row"><span class="label">· серверний шар /api/* (статика + проксі)</span><span class="val">…</span></div>' +
-                '<div class="row"><span class="label">· Yahoo Finance: 30 інструментів через сервер/проксі</span><span class="val">…</span></div>' +
-                '<div class="row"><span class="label">· прямі CORS: крипто, futures, НБУ, F&G</span><span class="val">…</span></div>' +
-                '<div class="row"><span class="label">· CBOE put/call + NY Fed EFFR (серверні)</span><span class="val">…</span></div>' +
-                '<div class="row"><span class="label">· правило: ніяких заглушок, тільки real-time</span><span class="val val-safe">OK</span></div>';
+        function updateHudSub() {
+            document.getElementById('hud-sub').textContent =
+                CATEGORIES.length + ' категорій · ' + ALL_ROWS.length + ' метрик · прямі офіційні джерела · 0 фейків';
+        }
 
-            await liveCycle();
+        async function boot() {
+            updateHudSub();
+            restoreSnapshot();
+            renderData();
+            updateHeatmap();
+
+            // INIT-екран тільки якщо кеш порожній; інакше одразу показуємо дані
+            if (!Object.keys(M).length) {
+                dataDiv.innerHTML = '<div class="category">INIT SEQUENCE</div>' +
+                    '<div class="row"><span class="label">· прямі CORS-джерела: НБУ, крипта, FX ECB, F&G</span><span class="val">…</span></div>' +
+                    '<div class="row"><span class="label">· офіційні серії: BEA · ФРС H.15/H.4.1 · IMF · Treasury</span><span class="val">…</span></div>' +
+                    '<div class="row"><span class="label">· макро НБУ: ставка · CPI · резерви · M3</span><span class="val">…</span></div>' +
+                    '<div class="row"><span class="label">· правило: ніяких заглушок, тільки реальні дані</span><span class="val val-safe">OK</span></div>';
+            }
+
+            await Promise.all([liveCycle(), macroCycle()]);
             renderData();
             updateHeatmap();
 
             setInterval(async () => { await liveCycle(); renderData(); updateHeatmap(); }, CONFIG.REFRESH_LIVE_MS);
+            setInterval(async () => { await macroCycle(); renderData(); updateHeatmap(); }, CONFIG.REFRESH_MACRO_MS);
             setInterval(() => { renderSourcesPanel(); }, 30000);
-            setTimeout(async () => { await liveCycle(); renderData(); updateHeatmap(); }, 5000);
+            setInterval(async () => {
+                // докатка: макро-серії, яких досі немає
+                const missing = ['us_2y', 'us_10y', 'fed_balance', 'reverse_repo', 'tga', 'inflation', 'copper', 'silver', 'fed_funds', 'ecb_dfr', 'ecb_mro', 'nbu_rate', 'ua_cpi', 'ua_reserves', 'ua_m3', 'unemployment', 'gdp_growth', 'pce_yoy'].some(k => !M[k]);
+                if (missing && !busy.macro) { await macroCycle(); renderData(); updateHeatmap(); }
+            }, CONFIG.REFRESH_RETRY_MS);
         }
 
         loop();
